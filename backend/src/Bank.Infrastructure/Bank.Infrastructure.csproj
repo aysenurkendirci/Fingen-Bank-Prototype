@@ -14,7 +14,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
-    <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
     <!-- Not used directly: lifts the version SqlClient pulls in transitively (9.0.x) past
          GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7. Remove once SqlClient depends on a fixed version. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
