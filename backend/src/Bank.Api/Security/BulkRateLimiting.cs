@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using System.Threading.RateLimiting;
+using Bank.Api.Security.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bank.Api.Security;
@@ -10,7 +10,7 @@ namespace Bank.Api.Security;
 /// them more than a few times in a few minutes, and without a cap one session could keep the database busy with
 /// nothing else.
 /// </summary>
-/// <remarks>Partitioned by the signed-in user, like <see cref="MoneyRateLimiting"/>, and per process like it.</remarks>
+/// <remarks>Partitioned by the signed-in user and shared like <see cref="MoneyRateLimiting"/>.</remarks>
 public static class BulkRateLimiting
 {
     public const string Policy = "bulk";
@@ -21,8 +21,9 @@ public static class BulkRateLimiting
         var window = TimeSpan.FromSeconds(configuration.GetValue("RateLimiting:Bulk:WindowSeconds", 300));
 
         return services.AddRateLimiter(options =>
-            options.AddPolicy(Policy, context => RateLimitPartition.GetFixedWindowLimiter(
+            options.AddPolicy(Policy, context => RateLimitPartitions.FixedWindow(
+                context, Policy,
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 })));
+                permitLimit, window)));
     }
 }

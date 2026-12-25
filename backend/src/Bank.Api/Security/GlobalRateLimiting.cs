@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Bank.Api.Security.RateLimiting;
 
 namespace Bank.Api.Security;
 
@@ -12,7 +13,7 @@ namespace Bank.Api.Security;
 /// Partitioned by the signed-in user, otherwise by client address. Health checks are left out: the orchestrator
 /// asks them from one address and must always get an answer.
 ///
-/// Known limit: per process, like the other limits.
+/// Shared between API instances when Redis is configured, like the other limits.
 /// </remarks>
 public static class GlobalRateLimiting
 {
@@ -25,10 +26,11 @@ public static class GlobalRateLimiting
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 context.Request.Path.StartsWithSegments("/health")
                     ? RateLimitPartition.GetNoLimiter("health")
-                    : RateLimitPartition.GetFixedWindowLimiter(
+                    : RateLimitPartitions.FixedWindow(
+                        context, "global",
                         context.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
                             ? "user:" + userId
                             : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 })));
+                        permitLimit, window)));
     }
 }

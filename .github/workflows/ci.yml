@@ -48,9 +48,20 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
+      # Only the shared rate limit test needs it; without REDIS_HOST it is skipped.
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
 
     env:
       RABBITMQ_HOST: localhost
+      REDIS_HOST: localhost:6379
       INTEGRATION_TESTS_DB: "Server=localhost,1433;Database=BankDb_IntegrationTests;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True"
 
     defaults:
@@ -91,6 +102,7 @@ jobs:
       JWT_KEY: "ci-only-signing-key-that-is-long-enough-123"
       ENCRYPTION_KEY: "ci-only-encryption-key-that-is-long-enough-123"
       RABBITMQ_PASSWORD: "ci-only"
+      VALKEY_PASSWORD: "cionly"
     steps:
       - uses: actions/checkout@v7
 
@@ -117,6 +129,9 @@ jobs:
             sleep 5
           done
           curl -fsS -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json"             -d '{"tcNo":"10000000146","firstName":"Ci","lastName":"Kontrol","email":"ci@example.com","phone":"5550000000","password":"Ci_Kontrol_2026","membership":"Personal"}'             | grep -q '"token"'
+          # The limits are counted in Valkey: its keys appear, and the API never had to count on its own.
+          docker compose exec -T valkey sh -c 'valkey-cli -a "$VALKEY_PASSWORD" --no-auth-warning --scan --pattern "fingen:rate:*"' | grep -q "fingen:rate:auth:"
+          ! docker compose logs api | grep -q "Rate limit store unreachable"
 
       - name: Logs
         if: failure()

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bank.Api.ErrorHandling;
 using Bank.Api.Logging;
 using Bank.Api.Security;
+using Bank.Api.Security.RateLimiting;
 using Bank.Api.Serialization;
 using Bank.Application;
 using Bank.Application.Abstractions.Repositories;
@@ -61,6 +62,7 @@ builder.Services.AddProblemDetails(options =>
         context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+builder.Services.AddSharedRateLimitStore(builder.Configuration);
 builder.Services.AddAuthRateLimiting(builder.Configuration);
 builder.Services.AddMoneyRateLimiting(builder.Configuration);
 builder.Services.AddBulkRateLimiting(builder.Configuration);

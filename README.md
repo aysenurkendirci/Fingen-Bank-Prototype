@@ -92,16 +92,16 @@ Limits are read from the `Banking` section of `appsettings.json`. The reasoning 
 
 Short-lived access tokens kept in memory, rotating refresh cookies with reuse detection, an optional second factor
 (authenticator app codes, the key stored encrypted), account lockout after repeated wrong passwords, new passwords
-checked against known breaches without the password leaving the server, rate limits on sign-in and on money movements,
-a strict Content-Security-Policy with a per-request nonce for styles, and secret scanning, CodeQL and Dependabot in CI.
+checked against known breaches without the password leaving the server, rate limits on sign-in and on money movements
+counted in Valkey (Redis) so every API instance shares one budget per client, a strict Content-Security-Policy with a per-request nonce for styles, and secret scanning, CodeQL and Dependabot in CI.
 The card processor and the clearing system each reach their own endpoint with a key they share with the bank; a
 customer's session does not open them, and without the key configured they do not exist.
 The threat model and the OWASP ASVS review are in [SECURITY.md](SECURITY.md).
 
 ## Stack
 
-.NET 10, ASP.NET Core, MediatR, FluentValidation, Dapper, SQL Server (DbUp migrations), RabbitMQ, Serilog, Angular 21,
-Tailwind, ECharts. xUnit, Vitest and Playwright for tests, GitHub Actions for CI.
+.NET 10, ASP.NET Core, MediatR, FluentValidation, Dapper, SQL Server (DbUp migrations), RabbitMQ, Valkey (Redis),
+Serilog, Angular 21, Tailwind, ECharts. xUnit, Vitest and Playwright for tests, GitHub Actions for CI.
 
 ## Architecture
 
@@ -116,11 +116,13 @@ flowchart LR
     infra["Bank.Infrastructure<br/>Dapper repositories, outbox"]
     sql[("SQL Server")]
     rabbit[["RabbitMQ"]]
+    valkey[("Valkey (Redis)<br/>rate limit counters")]
     tcmb(["VakıfBank API, then TCMB<br/>exchange rates"])
     networks(["card processor, FAST clearing<br/>each with its own key"])
 
     browser --> nginx --> api --> pipeline --> handlers
     networks --> api
+    api -- "shared counters" --> valkey
     handlers --> domain
     handlers --> infra --> sql
     infra -- "outbox publisher" --> rabbit
@@ -469,8 +471,9 @@ cd frontend && npm run e2e                  # Playwright, against the API on :51
 ```
 
 Integration tests run against a real database, `BankDb_IntegrationTests`, rebuilt from the migrations on every run. Set
-`INTEGRATION_TESTS_DB` to use another server. The two RabbitMQ tests only run when `RABBITMQ_HOST` is set. Outside services (TCMB,
-VakıfBank and the breached password list) are replaced by fakes, so the suite never needs the internet.
+`INTEGRATION_TESTS_DB` to use another server. The two RabbitMQ tests only run when `RABBITMQ_HOST` is set, and the
+shared rate limit test when `REDIS_HOST` is. Outside services (TCMB, VakıfBank and the breached password list) are
+replaced by fakes, so the suite never needs the internet.
 
 The end-to-end tests in `frontend/e2e` sign up their own customers and walk through accounts, a salary from another bank,
 transfers, a debit card and its payments, a fraud alert answered with "it was not me", planning, goals and the wish list
@@ -486,7 +489,6 @@ What a bank going live would still need, marked in the code with "Known limit:" 
 
 - A second factor on every sign-in, as BDDK expects for internet banking. Today it is optional and an authenticator app
   code; an SMS code needs an SMS provider.
-- Rate limit counters shared between API instances; each instance counts on its own.
 - Card payments in full: the money is taken when a payment is approved, without the separate hold, clearing, refunds
   and chargebacks of a card scheme, and only lira debit cards are authorised. The processor proves itself with a
   shared key; a real connection adds mutual TLS.
@@ -531,3 +533,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0019](docs/adr/0019-ledger-archive.md) | The ledger moves to an archive after its ten-year retention |
 | [0020](docs/adr/0020-transfer-monitoring.md) | Completed transfers screened for fraud from the broker |
 | [0021](docs/adr/0021-incoming-payments-and-debit-cards.md) | Money from other banks through the clearing system, and debit cards |
+| [0022](docs/adr/0022-shared-rate-limits.md) | Rate limits counted in Redis, shared by every API instance |
