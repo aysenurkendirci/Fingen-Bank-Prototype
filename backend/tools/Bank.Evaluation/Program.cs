@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Bank.Application.Synthetic;
 using Bank.Domain.Analytics;
 using Bank.Domain.Common;

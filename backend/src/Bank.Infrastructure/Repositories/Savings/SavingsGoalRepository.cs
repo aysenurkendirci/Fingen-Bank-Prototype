@@ -3,7 +3,7 @@ using Bank.Domain.Accounts;
 using Bank.Infrastructure.Persistence;
 using Dapper;
 
-namespace Bank.Infrastructure.Repositories.Payments;
+namespace Bank.Infrastructure.Repositories.Savings;
 
 /// <remarks>
 /// Works on the scope's <see cref="DbSession"/>: inside a command every statement joins its transaction, so a
