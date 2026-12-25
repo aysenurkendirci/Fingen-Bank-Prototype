@@ -42,6 +42,7 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
     private readonly IDashboardRepository _dashboard;
     private readonly ICardAuthorisationRepository _cardPayments;
     private readonly IUserSecurityRepository _security;
+    private readonly ISecurityAlertRepository _alerts;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
     private readonly ILogger<ExportPersonalDataQueryHandler> _logger;
@@ -60,6 +61,7 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         IDashboardRepository dashboard,
         ICardAuthorisationRepository cardPayments,
         IUserSecurityRepository security,
+        ISecurityAlertRepository alerts,
         ICurrentUser currentUser,
         TimeProvider time,
         ILogger<ExportPersonalDataQueryHandler> logger)
@@ -77,6 +79,7 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         _dashboard = dashboard;
         _cardPayments = cardPayments;
         _security = security;
+        _alerts = alerts;
         _currentUser = currentUser;
         _time = time;
         _logger = logger;
@@ -99,6 +102,7 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         var cardPayments = await _cardPayments.ListAllAsync(userId, ct);
         var bankCards = (await _dashboard.GetDashboardAsync(userId, ct)).Cards;
         var security = await _security.GetAsync(userId, ct);
+        var alerts = await _alerts.ListAsync(userId, int.MaxValue, ct);
         var today = BusinessDate.Today(_time);
 
         // The bank's own records about the person: accounts and every movement in their ledger.
@@ -132,6 +136,7 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
             bankCards,
             cardPayments.Select(CardPaymentReasons.ToResponse).ToList(),
             shareRequests.Select(SplitMapping.ToResponse).ToList(),
-            new SignInSecurityExport(security.SecondFactorEnabled, security.TotpEnabledAt, security.FailedSignIns, security.LockedUntil));
+            new SignInSecurityExport(security.SecondFactorEnabled, security.TotpEnabledAt, security.FailedSignIns, security.LockedUntil),
+            alerts.Select(Monitoring.SecurityAlertMapping.ToResponse).ToList());
     }
 }
