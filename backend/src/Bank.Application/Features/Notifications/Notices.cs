@@ -59,6 +59,12 @@ public sealed class Notices
         => AddAsync(userId, "security", "Kart ödemesi onaylanmadı",
             $"{merchant}, {Format(amount, currencyCode)}: {reason}", ct);
 
+    // Sent after the money moved, so it asks the customer to act rather than saying a payment was stopped.
+    public Task UnusualActivityAsync(long userId, decimal amount, string currencyCode, CancellationToken ct)
+        => AddAsync(userId, "security", "Olağan dışı bir işlem",
+            $"Hesabınızdan çıkan {Format(amount, currencyCode)} tutarındaki işlem alışkanlıklarınızdan farklı göründü. Siz yaptıysanız bir şey " +
+            "yapmanız gerekmiyor. Siz yapmadıysanız şifrenizi değiştirin, kartlarınızı geçici olarak kapatın ve bankamızı arayın.", ct);
+
     public Task CardBlockedAsync(long userId, bool blocked, CancellationToken ct)
         => AddAsync(userId, "security",
             blocked ? "Kartınız geçici olarak kapatıldı" : "Kartınız yeniden kullanıma açıldı",

@@ -35,6 +35,8 @@ Banking
   approved payment is posted to the ledger, and the customer sees every payment and why a refused one was refused.
 - Splitting an expense with friends. A friend who banks here is asked in the app and pays their share with a transfer;
   a friend outside is marked paid by hand.
+- Fraud screening of every completed transfer and card payment, taken off RabbitMQ: payments in quick succession, a large
+  first payment to someone new, an emptied account. A flag is recorded for the fraud team and the customer is told.
 
 Savings
 - Goals with their own savings account. Money goes in and out through the ledger like any other transfer.
@@ -109,6 +111,7 @@ flowchart LR
     handlers --> domain
     handlers --> infra --> sql
     infra -- "outbox publisher" --> rabbit
+    rabbit -- "transfer monitoring" --> handlers
     infra -- "cached, with retry and timeout" --> tcmb
 ```
 
@@ -170,6 +173,7 @@ them on start; anywhere else it refuses to start on a database that is behind th
 | messaging | OutboxMessages | events waiting to be published |
 | splits | Splits, Shares | expenses split with friends and who owes what |
 | compliance | ErasedIdentities | who was erased under KVKK, and when |
+| monitoring | HandledMessages, Alerts | fraud screening of completed transfers: which broker messages were handled, what was flagged |
 | archive | Transfers, LedgerEntries, CardAuthorisations, Transactions, AutoSaveRuns, ShareSettlements | records past their ten-year retention, out of the API's reach |
 
 ```mermaid
@@ -438,7 +442,7 @@ cd frontend && npm run e2e                  # Playwright, against the API on :51
 ```
 
 Integration tests run against a real database, `BankDb_IntegrationTests`, rebuilt from the migrations on every run. Set
-`INTEGRATION_TESTS_DB` to use another server. The RabbitMQ test only runs when `RABBITMQ_HOST` is set. Outside services (TCMB,
+`INTEGRATION_TESTS_DB` to use another server. The two RabbitMQ tests only run when `RABBITMQ_HOST` is set. Outside services (TCMB,
 VakıfBank and the breached password list) are replaced by fakes, so the suite never needs the internet.
 
 The end-to-end tests in `frontend/e2e` sign up their own customers and walk through accounts, transfers, planning, goals
@@ -456,7 +460,9 @@ What a bank going live would still need, marked in the code with "Known limit:" 
 - Card payments in full: the money is taken when a payment is approved, without the separate hold, clearing, refunds
   and chargebacks of a card scheme, and only lira debit cards are authorised. The processor proves itself with a
   shared key; a real connection adds mutual TLS.
-- A consumer for the published events, and an asymmetric signing key once other services need to check tokens.
+- A review screen for fraud alerts. Transfers are screened and alerts recorded, but nobody can work through them in
+  the app yet (ADR-0020).
+- An asymmetric signing key once other services need to check tokens.
 - Destroying the ledger archive under the bank's own destruction policy. Records move there after ten years
   (ADR-0019); every other record has a retention period and is removed when it runs out (ADR-0005).
 
@@ -490,3 +496,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0017](docs/adr/0017-least-privilege-database-login.md) | The API's own database login with row rights only |
 | [0018](docs/adr/0018-card-authorisation.md) | Card payments authorised against the card's own settings |
 | [0019](docs/adr/0019-ledger-archive.md) | The ledger moves to an archive after its ten-year retention |
+| [0020](docs/adr/0020-transfer-monitoring.md) | Completed transfers screened for fraud from the broker |

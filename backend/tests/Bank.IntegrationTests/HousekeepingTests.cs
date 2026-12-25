@@ -61,6 +61,34 @@ public sealed class HousekeepingTests
     }
 
     [Fact]
+    public async Task HandledMessageIds_GoAfterAWeek_AndFraudAlertsAfterEightYears()
+    {
+        var (_, userId) = await _factory.CreateUserAsync();
+        await using var connection = new SqlConnection(ApiFactory.ConnectionString);
+        Guid oldMessage = Guid.NewGuid(), recentMessage = Guid.NewGuid();
+        await connection.ExecuteAsync(
+            "INSERT INTO monitoring.HandledMessages (MessageId, HandledAt) VALUES (@Old, @OldAt), (@Recent, @RecentAt)",
+            new { Old = oldMessage, OldAt = Now.AddDays(-8), Recent = recentMessage, RecentAt = Now.AddDays(-6) });
+
+        // Transfer ids that cannot clash with real ones; alerts have no foreign key to the ledger.
+        var oldTransfer = -Random.Shared.NextInt64(1, long.MaxValue);
+        var recentTransfer = oldTransfer + 1;
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO monitoring.Alerts (TransferId, UserId, Flags, CreatedAt)
+            VALUES (@OldTransfer, @UserId, 'LargeFirstPayment', @OldAt), (@RecentTransfer, @UserId, 'LargeFirstPayment', @RecentAt)
+            """,
+            new { OldTransfer = oldTransfer, RecentTransfer = recentTransfer, UserId = userId, OldAt = Now.AddYears(-8).AddDays(-1), RecentAt = Now.AddYears(-8).AddDays(1) });
+
+        await _factory.Services.GetRequiredService<HousekeepingRunner>().RunOnceAsync(Now);
+
+        Assert.Equal([recentMessage], await connection.QueryAsync<Guid>(
+            "SELECT MessageId FROM monitoring.HandledMessages WHERE MessageId IN @Ids", new { Ids = new[] { oldMessage, recentMessage } }));
+        Assert.Equal([recentTransfer], await connection.QueryAsync<long>(
+            "SELECT TransferId FROM monitoring.Alerts WHERE TransferId IN @Ids", new { Ids = new[] { oldTransfer, recentTransfer } }));
+    }
+
+    [Fact]
     public void TheTestDatabase_HasNoPendingMigrations()
         => Assert.Empty(DatabaseMigrator.PendingScripts(ApiFactory.ConnectionString));
 

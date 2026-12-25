@@ -10,8 +10,7 @@ namespace Bank.Infrastructure.Messaging;
 /// </summary>
 /// <remarks>
 /// Delivery is at least once: a confirm lost on the way back means the row is sent again. A consumer must skip a
-/// MessageId it has already handled. Known limit: nothing in this repository consumes the events yet; they are
-/// there for fraud monitoring or a statement service to subscribe to.
+/// MessageId it has already handled, as <see cref="TransferMonitorConsumer"/> does.
 /// </remarks>
 public sealed class RabbitMqPublisher : IMessagePublisher, IAsyncDisposable
 {
