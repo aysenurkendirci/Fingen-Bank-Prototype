@@ -27,4 +27,7 @@ internal static class AccountMapping
 {
     public static AccountResponse ToResponse(AccountRow a)
         => new(a.AccountId, a.Iban, a.AccountType, a.CurrencyCode, a.Balance, a.Status, a.GoalName);
+
+    public static StatementEntryResponse ToResponse(StatementEntryRow e)
+        => new(e.EntryId, e.TransferId, e.Side, e.Amount, e.CurrencyCode, e.BalanceAfter, e.Description, e.CounterpartyIban, e.CreatedAt);
 }
