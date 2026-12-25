@@ -13,9 +13,10 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?set SQL_SA_PASSWORD in .env}
-    # 14333 on the host, so it does not clash with a locally installed SQL Server.
+    # 14333 on the host, so it does not clash with a locally installed SQL Server. Only this machine can reach it:
+    # a published port otherwise listens on every network the host is on, past the host's firewall.
     ports:
-      - "14333:1433"
+      - "127.0.0.1:14333:1433"
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
@@ -31,19 +32,22 @@ services:
       RABBITMQ_DEFAULT_USER: bank
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
     ports:
-      - "15672:15672"
+      - "127.0.0.1:15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
       retries: 10
 
+  # The only service with the administrator's password: it changes the schema and creates the API's login.
   migrator:
     build:
       context: ./backend
       target: migrator
     environment:
       ConnectionStrings__BankDb: "Server=sqlserver;Database=BankDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True"
+      Database__ApplicationLogin__Name: fingen_api
+      Database__ApplicationLogin__Password: ${API_DB_PASSWORD:?set API_DB_PASSWORD in .env}
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -53,7 +57,8 @@ services:
       context: ./backend
       target: api
     environment:
-      ConnectionStrings__BankDb: "Server=sqlserver;Database=BankDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True"
+      # Rows in the application's schemas and nothing more (fingen_app role, docs/adr/0017).
+      ConnectionStrings__BankDb: "Server=sqlserver;Database=BankDb;User Id=fingen_api;Password=${API_DB_PASSWORD};TrustServerCertificate=True"
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
       # Encrypts second factor secrets at rest; losing it means customers set their authenticator up again.
       Security__EncryptionKey: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}

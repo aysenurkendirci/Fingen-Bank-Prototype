@@ -84,6 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SQL_SA_PASSWORD: "Ci_Only_Passw0rd!"
+      API_DB_PASSWORD: "Ci_Only_Api_Passw0rd!"
       JWT_KEY: "ci-only-signing-key-that-is-long-enough-123"
       ENCRYPTION_KEY: "ci-only-encryption-key-that-is-long-enough-123"
       RABBITMQ_PASSWORD: "ci-only"

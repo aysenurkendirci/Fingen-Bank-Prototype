@@ -26,9 +26,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// </summary>
     public static readonly DateTimeOffset Now = new(2026, 3, 31, 9, 0, 0, TimeSpan.Zero);
 
+    /// <summary>An administrator's connection: builds the database, and lets tests look at rows directly.</summary>
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("INTEGRATION_TESTS_DB")
         ?? $"Server=localhost;Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True";
+
+    private const string ApplicationLoginName = "fingen_api_tests";
+
+    /// <summary>
+    /// What the API under test connects with: a login holding only the fingen_app role, as in production. Every
+    /// test therefore also shows the API gets by with those rights.
+    /// </summary>
+    public static string ApiConnectionString { get; private set; } = string.Empty;
 
     public Task InitializeAsync()
     {
@@ -37,6 +46,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var result = DatabaseMigrator.Migrate(ConnectionString, logToConsole: false);
         if (!result.Successful)
             throw new InvalidOperationException("Test database migration failed.", result.Error);
+
+        // A new password on every run; the login outlives the database, the password need not.
+        var password = $"Tests-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}-x!";
+        ApplicationLogin.Ensure(ConnectionString, ApplicationLoginName, password);
+        ApiConnectionString = new SqlConnectionStringBuilder(ConnectionString)
+        {
+            IntegratedSecurity = false,
+            UserID = ApplicationLoginName,
+            Password = password,
+        }.ConnectionString;
 
         return Task.CompletedTask;
     }
@@ -47,7 +66,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // "Testing" keeps user-secrets and developer-only middleware out of the picture.
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:BankDb", ConnectionString);
+        builder.UseSetting("ConnectionStrings:BankDb", ApiConnectionString);
         builder.UseSetting("Jwt:Key", "integration-tests-signing-key-0123456789abcdef");
         builder.UseSetting("Security:EncryptionKey", "integration-tests-encryption-key-0123456789abcdef");
         // The suite registers and logs in many users from one address; the limit itself is tested in SecurityTests.

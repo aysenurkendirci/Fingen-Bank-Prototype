@@ -462,3 +462,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0014](docs/adr/0014-expense-splits.md) | Splitting an expense |
 | [0015](docs/adr/0015-notifications.md) | Notification centre |
 | [0016](docs/adr/0016-sign-in-security.md) | Account lockout and two-step verification |
+| [0017](docs/adr/0017-least-privilege-database-login.md) | The API's own database login with row rights only |

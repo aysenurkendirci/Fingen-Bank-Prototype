@@ -9,11 +9,11 @@ STRIDE başlıklarına göre, neye karşı ne yapıldığı:
 | Tehdit | Örnek | Önlem |
 |---|---|---|
 | Kimlik taklidi | Çalınan oturum, şifre deneme | Erişim token'ı 10 dakika ve yalnızca bellekte. Yenileme token'ı HttpOnly, Secure, SameSite=Strict cookie'de, her kullanımda yenilenir, tekrar kullanılırsa bütün oturumlar kapanır, oturum en çok 12 saat sürer. Giriş uçlarında IP başına istek sınırı. Art arda 5 yanlış şifre ya da kod hesabı 15 dakika kilitler; oturum içindeki şifre sorularında da sayılır, kilitlenince bütün oturumlar kapanır. İsteğe bağlı ikinci doğrulama: doğrulayıcı uygulama kodu, her kod bir kez. Her giriş müşteriye bildirilir. JWT'de algoritma HS256'ya sabit, anahtar en az 32 bayt ve kesintisiz döndürülebilir. |
-| Kurcalama | Başkasının hesabından para çekmek, tutarı değiştirmek | Her hesap, hedef ve kart sorgusu kullanıcı kimliğiyle süzülür, başkasının kaydı 404 döner. Bakiye yalnızca defter kaydıyla değişir, veritabanı negatif bakiyeyi ve tek taraflı kaydı reddeder. |
+| Kurcalama | Başkasının hesabından para çekmek, tutarı değiştirmek | Her hesap, hedef ve kart sorgusu kullanıcı kimliğiyle süzülür, başkasının kaydı 404 döner. Bakiye yalnızca defter kaydıyla değişir, veritabanı negatif bakiyeyi ve tek taraflı kaydı reddeder. API'nin veritabanı login'i defteri ve transferleri değiştiremez ya da silemez (ADR-0017). |
 | İnkâr | "Bu transferi ben yapmadım" | Her para hareketi çift taraflı deftere ve outbox olayına yazılır, finans tabloları temporal tablolarla geçmişini saklar, her istek bir korelasyon kimliğiyle günlüğe düşer. |
 | Bilgi sızması | Kişisel verinin günlüğe, hata mesajına ya da başka siteye sızması | Günlüklerde T.C. kimlik numarası maskeli. Beklenmeyen hatalar ayrıntı vermeden 500 döner. Finansal yanıtlar önbelleğe alınmaz. Olaylarda kişisel veri yok. Bildirimlerde hesap numarasının yalnızca son dört hanesi geçer. KVKK için veri indirme ve silme var, bildirimler de buna dahil. |
 | Hizmet engelleme | Aynı anda yüzlerce transfer, dev istek gövdesi, ağır isteklerin peş peşe gönderilmesi | Para hareketlerinde kullanıcı başına dakikada 30 istek sınırı. Ekstre içe aktarma, demo geçmişi, hedef fotoğrafı ve veri dışa aktarma kullanıcı başına 5 dakikada 10 istekle sınırlı. Bütün uçlarda kullanıcı (oturum yoksa IP) başına dakikada 600 isteklik bir tavan var; sağlık kontrolleri bunun dışında. İstek gövdesi 1 MB ile sınırlı, dosya yükleme kendi sınırıyla. Dış kur kaynaklarına (VakıfBank, TCMB) zaman aşımı ve devre kesici; banka geç kalırsa TCMB'ye düşülür. |
-| Yetki yükseltme | Başkasının hedefine para koymak, kumbaradan dışarı para göndermek | Uç noktalar varsayılan olarak giriş ister. Kumbara hesabı yalnızca sahibinin hesaplarına para aktarabilir. Silinmiş kullanıcının token'ı geçerlilik süresi dolmadan da reddedilir. |
+| Yetki yükseltme | Başkasının hedefine para koymak, kumbaradan dışarı para göndermek, API üzerinden veritabanı sunucusunu ele geçirmek | Uç noktalar varsayılan olarak giriş ister. API veritabanına `sa` ile değil, yalnızca satır yetkisi olan kendi login'iyle bağlanır; şemayı yalnızca migrator değiştirir (ADR-0017). Kumbara hesabı yalnızca sahibinin hesaplarına para aktarabilir. Silinmiş kullanıcının token'ı geçerlilik süresi dolmadan da reddedilir. |
 
 ## Tarayıcı
 
@@ -51,6 +51,7 @@ ASVS 4.0'ın bu projeye dokunan maddeleri koda karşı denetlendi. "Kapatıldı"
 | 7.1.x Günlükler | Kapatıldı: sızmış şifre kontrolünün adresi, şifre özetinin ilk beş karakteriyle günlüğe düşüyordu; artık düşmüyor. Kişisel veri maskeli, başarısız girişler kayıtlı, her istek bir korelasyon kimliği taşır. İsteklerin içeriği, şifreler, kodlar ve şifreden türetilen hiçbir değer günlüğe yazılmaz; beklenen 4xx yanıtlar hata olarak kaydedilmez. |
 | 8.1.x Veri koruma | Finansal yanıtlar önbelleğe alınmaz, tarayıcıda token tutulmaz. |
 | 13.1.x API | CORS yalnızca geliştirmede açık, istek gövdesi sınırlı. |
+| 1.4.x / 14.1.x En az yetki | Kapatıldı: API Compose'da `sa` ile bağlanıyordu. Artık `fingen_app` rolündeki kendi login'iyle bağlanıyor; SQL Server ve RabbitMQ konsolu yalnızca makinenin kendisine açık. |
 | 14.3.3 Sunucu bilgisi | Kapatıldı: API `Server: Kestrel` gönderiyordu, artık göndermiyor; nginx sürümünü gizler. |
 | 14.4.x Güvenlik başlıkları | CSP (stiller için istek başına nonce), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS. |
 
