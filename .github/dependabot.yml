@@ -19,6 +19,9 @@ updates:
       # Swagger UI moves together with Microsoft.OpenApi's new object model.
       - dependency-name: "Swashbuckle.AspNetCore"
         update-types: ["version-update:semver-major"]
+      # Serilog.AspNetCore follows the ASP.NET Core major: 11.x pulls in the .NET 11 Microsoft.Extensions packages.
+      - dependency-name: "Serilog.AspNetCore"
+        update-types: ["version-update:semver-major"]
       # From version 13 MediatR needs a commercial licence.
       - dependency-name: "MediatR"
         versions: [">=13.0.0"]
