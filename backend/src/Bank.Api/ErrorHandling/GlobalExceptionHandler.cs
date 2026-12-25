@@ -30,7 +30,7 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
         // rather than a cancellation, which is not a fault worth an error log, and nobody is left to read a reply.
         if (context.RequestAborted.IsCancellationRequested)
         {
-            _logger.LogDebug("Request {Method} {Path} ended because the client went away", context.Request.Method, context.Request.Path);
+            _logger.LogDebug("Request {Method} {Path} ended because the client went away", OneLine(context.Request.Method), OneLine(context.Request.Path.Value));
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
             return true;
         }
@@ -53,7 +53,7 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
         };
 
         if (status == StatusCodes.Status500InternalServerError)
-            _logger.LogError(exception, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
+            _logger.LogError(exception, "Unhandled exception for {Method} {Path}", OneLine(context.Request.Method), OneLine(context.Request.Path.Value));
 
         context.Response.StatusCode = status;
 
@@ -87,4 +87,11 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
 
         return await _problemDetails.TryWriteAsync(problem);
     }
+
+    /// <summary>
+    /// The path comes from the client and may carry an encoded line break (%0A); written as it is, it could start a
+    /// line that looks like a log entry of its own.
+    /// </summary>
+    private static string OneLine(string? value)
+        => (value ?? string.Empty).Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal);
 }
