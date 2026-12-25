@@ -52,14 +52,21 @@ public sealed class TransferScreeningTests
     public void MovingMoneyBetweenOnesOwnAccounts_IsNeverFlagged()
         => Assert.Empty(TransferScreening.Screen(Ordinary with
         {
-            ToOwnAccount = true, Amount = 50_000m, SourceBalanceAfter = 0m, FirstPaymentToRecipient = true, PaymentsInWindow = 9,
+            ToOwnAccount = true,
+            Amount = 50_000m,
+            SourceBalanceAfter = 0m,
+            FirstPaymentToRecipient = true,
+            PaymentsInWindow = 9,
         }));
 
     [Fact]
     public void TheAmountRules_AreInLira_SoAForeignCurrencyTransferOnlyCountsForFrequency()
         => Assert.Empty(TransferScreening.Screen(Ordinary with
         {
-            CurrencyCode = "USD", Amount = 50_000m, SourceBalanceAfter = 0m, FirstPaymentToRecipient = true,
+            CurrencyCode = "USD",
+            Amount = 50_000m,
+            SourceBalanceAfter = 0m,
+            FirstPaymentToRecipient = true,
         }));
 
     [Fact]

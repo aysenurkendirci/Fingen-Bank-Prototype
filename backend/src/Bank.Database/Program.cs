@@ -1,4 +1,4 @@
-﻿using Bank.Database;
+using Bank.Database;
 using Microsoft.Extensions.Configuration;
 
 // Applies pending migration scripts to the target database and exits.

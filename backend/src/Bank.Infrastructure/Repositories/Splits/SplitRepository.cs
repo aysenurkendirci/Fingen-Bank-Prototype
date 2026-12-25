@@ -2,7 +2,7 @@ using Bank.Application.Abstractions.Repositories;
 using Bank.Infrastructure.Persistence;
 using Dapper;
 
-namespace Bank.Infrastructure.Repositories;
+namespace Bank.Infrastructure.Repositories.Splits;
 
 public sealed class SplitRepository : ISplitRepository
 {

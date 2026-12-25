@@ -1,0 +1,23 @@
+# Shared editor settings. Line endings follow .gitattributes; CI checks the C# side
+# with `dotnet format whitespace`, the frontend follows the prettier settings in package.json.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{ts,js,mjs,html,scss,css,json,yml,yaml}]
+indent_size = 2
+
+[*.{csproj,props,targets,slnx,xml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{cmd,bat}]
+end_of_line = crlf

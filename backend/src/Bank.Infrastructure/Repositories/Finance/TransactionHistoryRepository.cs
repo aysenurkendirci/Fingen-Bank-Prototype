@@ -62,8 +62,16 @@ public sealed class TransactionHistoryRepository : ITransactionHistoryRepository
             WHERE NOT EXISTS (SELECT 1 FROM finance.Transactions t
                               WHERE t.UserId = @UserId AND t.Fingerprint = s.Fingerprint AND t.DeletedAt IS NULL);
             """,
-            new { BatchId = batchId, UserId = userId, Source = source, FileName = fileName,
-                  Total = transactions.Count, Imported = imported, Duplicates = duplicates },
+            new
+            {
+                BatchId = batchId,
+                UserId = userId,
+                Source = source,
+                FileName = fileName,
+                Total = transactions.Count,
+                Imported = imported,
+                Duplicates = duplicates
+            },
             transaction, cancellationToken: ct));
 
         await transaction.CommitAsync(ct);
