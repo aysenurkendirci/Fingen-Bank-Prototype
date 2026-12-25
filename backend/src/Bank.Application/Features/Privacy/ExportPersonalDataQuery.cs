@@ -1,6 +1,8 @@
 using Bank.Application.Abstractions.Repositories;
 using Bank.Application.Abstractions.Security;
 using Bank.Application.Common;
+using Bank.Application.Features.Accounts;
+using Bank.Application.Features.Cards;
 using Bank.Application.Features.CreditCards;
 using Bank.Application.Features.InstallmentPlans;
 using Bank.Application.Features.Notifications;
@@ -36,6 +38,10 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
     private readonly ISavingsGoalRepository _goals;
     private readonly INotificationRepository _notifications;
     private readonly ISplitRepository _splits;
+    private readonly IAccountRepository _accounts;
+    private readonly IDashboardRepository _dashboard;
+    private readonly ICardAuthorisationRepository _cardPayments;
+    private readonly IUserSecurityRepository _security;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
     private readonly ILogger<ExportPersonalDataQueryHandler> _logger;
@@ -50,6 +56,10 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         ISavingsGoalRepository goals,
         INotificationRepository notifications,
         ISplitRepository splits,
+        IAccountRepository accounts,
+        IDashboardRepository dashboard,
+        ICardAuthorisationRepository cardPayments,
+        IUserSecurityRepository security,
         ICurrentUser currentUser,
         TimeProvider time,
         ILogger<ExportPersonalDataQueryHandler> logger)
@@ -63,6 +73,10 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         _goals = goals;
         _notifications = notifications;
         _splits = splits;
+        _accounts = accounts;
+        _dashboard = dashboard;
+        _cardPayments = cardPayments;
+        _security = security;
         _currentUser = currentUser;
         _time = time;
         _logger = logger;
@@ -81,7 +95,19 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
         var notifications = await _notifications.ListAsync(userId, int.MaxValue, ct);
         var photos = await _goals.ListPhotosAsync(userId, ct);
         var splits = await _splits.ListOwnedAsync(userId, ct);
+        var shareRequests = await _splits.ListRequestsAsync(userId, ct);
+        var cardPayments = await _cardPayments.ListAllAsync(userId, ct);
+        var bankCards = (await _dashboard.GetDashboardAsync(userId, ct)).Cards;
+        var security = await _security.GetAsync(userId, ct);
         var today = BusinessDate.Today(_time);
+
+        // The bank's own records about the person: accounts and every movement in their ledger.
+        var accounts = new List<AccountExport>();
+        foreach (var account in await _accounts.ListAsync(userId, ct))
+        {
+            var (entries, _) = await _accounts.ListStatementAsync(account.AccountId, 1, int.MaxValue, ct);
+            accounts.Add(new AccountExport(AccountMapping.ToResponse(account), entries.Select(AccountMapping.ToResponse).ToList()));
+        }
 
         // Exports leave the system, so each one is recorded.
         _logger.LogInformation("User {UserId} exported their personal data", userId);
@@ -101,6 +127,11 @@ public sealed class ExportPersonalDataQueryHandler : IRequestHandler<ExportPerso
             goals.Select(g => GoalMapping.ToResponse(g, today)).ToList(),
             notifications.Select(NotificationMapping.ToResponse).ToList(),
             photos.Select(p => new GoalPhotoExport(p.GoalId, p.Photo.ContentType, Convert.ToBase64String(p.Photo.Content), p.Photo.UploadedAt)).ToList(),
-            splits.Select(SplitMapping.ToResponse).ToList());
+            splits.Select(SplitMapping.ToResponse).ToList(),
+            accounts,
+            bankCards,
+            cardPayments.Select(CardPaymentReasons.ToResponse).ToList(),
+            shareRequests.Select(SplitMapping.ToResponse).ToList(),
+            new SignInSecurityExport(security.SecondFactorEnabled, security.TotpEnabledAt, security.FailedSignIns, security.LockedUntil));
     }
 }

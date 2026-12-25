@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Bank.Contracts.Account;
 using Bank.Contracts.Auth;
+using Bank.Contracts.Cards;
 using Bank.IntegrationTests.Infrastructure;
 
 namespace Bank.IntegrationTests;
@@ -40,6 +41,29 @@ public sealed class PersonalDataTests
         Assert.Equal("KİRA", Assert.Single(export.Transactions).Description);
     }
 
+    // The bank's records about the person are personal data too, not only what they entered into the planner.
+    [Fact]
+    public async Task Export_HoldsTheAccountsWithTheirLedger_TheCards_AndTheirPayments()
+    {
+        var (client, userId) = await _factory.CreateUserAsync();
+        var (accountId, _) = await TestData.AddAccountAsync(userId, 500m);
+        var cardId = await TestData.AddCardAsync(userId, accountId);
+        var payment = new HttpRequestMessage(HttpMethod.Post, "/api/card-network/authorisations")
+        {
+            Content = JsonContent.Create(new CardAuthorisationRequest(cardId, $"export-{Guid.NewGuid():N}", 120m, "TRY", "InStore", "FIRIN")),
+        };
+        payment.Headers.Add("X-Card-Network-Key", ApiFactory.CardNetworkKey);
+        (await _factory.CreateClient().SendAsync(payment)).EnsureSuccessStatusCode();
+
+        var export = await client.GetFromJsonAsync<PersonalDataExport>(Url);
+
+        var account = Assert.Single(export!.Accounts, a => a.Account.Id == accountId);
+        Assert.Equal("Kart: FIRIN", Assert.Single(account.Statement).Description);
+        Assert.Contains(export.BankCards, c => c.CardId == cardId);
+        Assert.Equal("FIRIN", Assert.Single(export.CardPayments).MerchantName);
+        Assert.False(export.SignInSecurity.SecondFactorEnabled);
+    }
+
     [Fact]
     public async Task Export_NeverIncludesAnotherUsersData()
     {
@@ -51,6 +75,8 @@ public sealed class PersonalDataTests
 
         Assert.Empty(export!.CreditCards);
         Assert.Empty(export.Transactions);
+        Assert.Empty(export.CardPayments);
+        Assert.All(export.Accounts, a => Assert.Empty(a.Statement));
     }
 
     [Fact]

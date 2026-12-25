@@ -42,9 +42,7 @@ public sealed class GetAccountStatementQueryHandler
         var (items, total) = await _accounts.ListStatementAsync(query.AccountId, query.Page, query.PageSize, ct);
 
         return new PagedResponse<StatementEntryResponse>(
-            items.Select(e => new StatementEntryResponse(
-                e.EntryId, e.TransferId, e.Side, e.Amount, e.CurrencyCode, e.BalanceAfter, e.Description, e.CounterpartyIban, e.CreatedAt))
-                .ToList(),
+            items.Select(AccountMapping.ToResponse).ToList(),
             query.Page,
             query.PageSize,
             total);
