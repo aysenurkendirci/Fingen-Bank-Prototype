@@ -63,7 +63,9 @@ public sealed class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileC
         await _users.UpdateContactAsync(userId, email, phone, ct);
 
         // Changed contact details are how an account is quietly taken over; the customer hears of it (ASVS 2.2.3).
-        _logger.LogInformation("User {UserId} changed their contact details (email: {Email}, phone: {Phone})", userId, emailChanged, phoneChanged);
+        // Only which ones changed is logged, never the new values.
+        var changed = string.Join(", ", new[] { emailChanged ? "email" : null, phoneChanged ? "phone" : null }.OfType<string>());
+        _logger.LogInformation("User {UserId} changed their contact details ({Changed})", userId, changed);
         await _notices.ContactChangedAsync(userId, emailChanged, phoneChanged, ct);
 
         return ProfileMapping.ToResponse(await _users.GetProfileAsync(userId, ct));
