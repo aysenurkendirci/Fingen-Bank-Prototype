@@ -29,7 +29,7 @@ public sealed class DashboardRepository : IDashboardRepository
             FROM dbo.Accounts
             WHERE UserId = @UserId AND Status = 'Active' AND CurrencyCode = 'TRY';
 
-            SELECT c.CardId, c.CardLastFour, c.CardType, c.IsVirtual, c.Status,
+            SELECT c.CardId, c.AccountId, c.CardLastFour, c.CardType, c.IsVirtual, c.Status,
                    a.Balance AS AccountBalance, c.Contactless, c.OnlineUse, c.DailyLimit, c.MonthlyLimit
             FROM dbo.Cards c
             JOIN dbo.Accounts a ON a.AccountId = c.AccountId
@@ -71,7 +71,8 @@ public sealed class DashboardRepository : IDashboardRepository
                 c.Status,
                 c.AccountBalance,
                 new CardSettings(c.Contactless, c.OnlineUse),
-                new CardLimits(c.DailyLimit, c.MonthlyLimit)
+                new CardLimits(c.DailyLimit, c.MonthlyLimit),
+                c.AccountId
             )).ToList(),
             transactions.Select(t => new TransactionItem(
                 t.TransactionId,
@@ -105,6 +106,7 @@ public sealed class DashboardRepository : IDashboardRepository
     private sealed class CardRow
     {
         public long CardId { get; init; }
+        public long AccountId { get; init; }
         public string CardLastFour { get; init; } = "";
         public string CardType { get; init; } = "";
         public bool IsVirtual { get; init; }

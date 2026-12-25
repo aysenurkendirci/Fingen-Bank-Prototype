@@ -22,6 +22,8 @@ export interface CardItem {
   balance: number;
   settings?: { contactless: boolean; onlineUse: boolean };
   limits?: { dailyLimit: number; monthlyLimit: number };
+  /** The account the card spends from. */
+  accountId: number;
 }
 
 export interface TransactionItem {

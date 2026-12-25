@@ -59,6 +59,11 @@ export class BankCardsApi extends BaseApi {
     return this.http.get<CardItem[]>(this.url());
   }
 
+  /** A debit card on one of the customer's lira demand accounts. */
+  issue(accountId: number): Observable<CardSettingsResponse> {
+    return this.http.post<CardSettingsResponse>(this.url(), { accountId });
+  }
+
   updateSettings(cardId: number, settings: CardSettingsRequest): Observable<CardSettingsResponse> {
     return this.http.put<CardSettingsResponse>(this.url(`/${cardId}/settings`), settings);
   }

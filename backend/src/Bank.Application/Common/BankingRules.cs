@@ -21,6 +21,11 @@ public sealed class BankingRules
     /// <summary>Open accounts a customer may hold in one currency, savings accounts of goals not counted.</summary>
     public int MaxAccountsPerCurrency { get; init; } = 5;
 
+    /// <summary>The limits a new debit card starts with; the customer can change them on the cards screen.</summary>
+    public decimal DebitCardDailyLimit { get; init; } = 20_000m;
+
+    public decimal DebitCardMonthlyLimit { get; init; } = 100_000m;
+
     public TransferLimit LimitFor(string currencyCode)
         => TransferLimits.TryGetValue(currencyCode, out var limit) ? limit : TransferLimits["TRY"];
 }

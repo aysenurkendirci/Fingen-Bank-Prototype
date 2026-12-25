@@ -41,6 +41,28 @@ test.describe('accounts and transfers', () => {
     await expect(page.locator('.notice-error')).toContainText('Son vadesiz TL hesabınız kapatılamaz');
   });
 
+  test('a debit card is issued on a lira account and its limits can be changed', async ({ page }) => {
+    await page.goto('/dashboard/bank-cards');
+    await expect(page.locator('app-empty-state')).toContainText('bir hesap açın');
+
+    await page.goto('/dashboard/accounts');
+    await page.getByRole('button', { name: 'Hesap aç' }).click();
+    await page.getByRole('button', { name: 'Hesabı aç' }).click();
+    await expect(page.locator('app-iban-copy')).toHaveCount(1);
+
+    await page.goto('/dashboard/bank-cards');
+    await page.getByRole('button', { name: 'Banka kartı al' }).click();
+    await page.getByRole('button', { name: 'Kartı oluştur' }).click();
+    await expect(toast(page)).toHaveText('Banka kartınız hazır.');
+    await expect(page.locator('app-bank-card-tile')).toHaveCount(1);
+    // One card per account: with the only lira account carded, there is nothing left to ask for.
+    await expect(page.getByRole('button', { name: 'Banka kartı al' })).toHaveCount(0);
+
+    await field(page, 'dailyLimit').fill('1500');
+    await page.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(toast(page)).toHaveText('Kart ayarlarınız kaydedildi.');
+  });
+
   test('a transfer is checked before it is sent', async ({ page }) => {
     await page.goto('/dashboard/accounts');
     await page.getByRole('button', { name: 'Hesap aç' }).click();

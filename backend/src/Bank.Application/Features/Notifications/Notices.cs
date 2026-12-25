@@ -70,6 +70,11 @@ public sealed class Notices
             (cardsBlocked > 0 ? $"{cardsBlocked} kartınız geçici olarak kapatıldı ve " : "") +
             "bütün oturumlarınız sonlandırıldı. Yeniden girip şifrenizi değiştirin; ekibimiz sizinle iletişime geçecek.", ct);
 
+    public Task CardIssuedAsync(long userId, string lastFour, CancellationToken ct)
+        => AddAsync(userId, "security", "Banka kartınız hazır",
+            $"Sonu {lastFour} ile biten banka kartınız kullanıma açıldı. Limitlerini ve temassız, internet kullanımını " +
+            "Kartlarım ekranından değiştirebilirsiniz.", ct);
+
     public Task CardBlockedAsync(long userId, bool blocked, CancellationToken ct)
         => AddAsync(userId, "security",
             blocked ? "Kartınız geçici olarak kapatıldı" : "Kartınız yeniden kullanıma açıldı",
