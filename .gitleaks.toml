@@ -13,6 +13,7 @@ regexes = [
   '''Ci_Only_Api_Passw0rd!''',
   '''integration-tests-signing-key-[0-9a-f]+''',
   '''integration-tests-encryption-key-[0-9a-f]+''',
+  '''integration-tests-card-network-key-[0-9a-f]+''',
   '''unit-tests-encryption-key-[0-9a-f]+''',
   '''ci-only-[a-z0-9-]+''',
   '''P@ssw0rd!2026''',

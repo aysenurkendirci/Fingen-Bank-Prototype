@@ -31,6 +31,11 @@ public sealed class CardsController : ControllerBase
     public async Task<ActionResult<CardSettingsResponse>> Block(long id, CancellationToken ct)
         => Ok(await _sender.Send(new SetCardBlockedCommand(id, Blocked: true), ct));
 
+    /// <summary>The newest payments on the card, with the reason for each one that was refused.</summary>
+    [HttpGet("{id:long}/payments")]
+    public async Task<ActionResult<IReadOnlyList<CardPaymentResponse>>> Payments(long id, CancellationToken ct)
+        => Ok(await _sender.Send(new ListCardPaymentsQuery(id), ct));
+
     [HttpPost("{id:long}/unblock")]
     public async Task<ActionResult<CardSettingsResponse>> Unblock(long id, CancellationToken ct)
         => Ok(await _sender.Send(new SetCardBlockedCommand(id, Blocked: false), ct));

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import {
   Account,
   AccountCurrency,
+  CardPayment,
   CardSettingsRequest,
   CardSettingsResponse,
   StatementEntry,
@@ -60,6 +61,10 @@ export class BankCardsApi extends BaseApi {
 
   updateSettings(cardId: number, settings: CardSettingsRequest): Observable<CardSettingsResponse> {
     return this.http.put<CardSettingsResponse>(this.url(`/${cardId}/settings`), settings);
+  }
+
+  payments(cardId: number): Observable<CardPayment[]> {
+    return this.http.get<CardPayment[]>(this.url(`/${cardId}/payments`));
   }
 
   setBlocked(cardId: number, blocked: boolean): Observable<CardSettingsResponse> {

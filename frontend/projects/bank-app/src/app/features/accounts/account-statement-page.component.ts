@@ -51,7 +51,9 @@ const PAGE_SIZE = 20;
               <p class="text-sm font-medium text-ink truncate">{{ entry.description }}</p>
               <p class="meta text-xs text-ink-faint mt-0.5">
                 <span>{{ entry.createdAt | date: 'd MMM y, HH:mm' }}</span>
-                <span class="tabular-nums">{{ printed(entry.counterpartyIban) }}</span>
+                @if (entry.counterpartyIban; as iban) {
+                  <span class="tabular-nums">{{ printed(iban) }}</span>
+                }
               </p>
             </div>
             <div class="text-right shrink-0">

@@ -22,7 +22,8 @@ export interface StatementEntry {
   currencyCode: string;
   balanceAfter: number;
   description: string;
-  counterpartyIban: string;
+  /** Null for a card payment, whose other side is the bank. */
+  counterpartyIban: string | null;
   createdAt: string;
 }
 
@@ -52,6 +53,19 @@ export interface CardSettingsRequest {
   onlineUse: boolean;
   dailyLimit: number;
   monthlyLimit: number;
+}
+
+/** A payment on one of the customer's cards; reason says why a refused one was refused. */
+export interface CardPayment {
+  id: number;
+  amount: number;
+  currencyCode: string;
+  channel: 'InStore' | 'Contactless' | 'Online';
+  merchantName: string;
+  approved: boolean;
+  outcome: string;
+  reason: string | null;
+  createdAt: string;
 }
 
 export interface CardSettingsResponse extends CardSettingsRequest {

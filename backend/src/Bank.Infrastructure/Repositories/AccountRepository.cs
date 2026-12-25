@@ -125,14 +125,15 @@ public sealed class AccountRepository : IAccountRepository
     public async Task<(IReadOnlyList<StatementEntryRow> Items, int TotalCount)> ListStatementAsync(
         long accountId, int page, int pageSize, CancellationToken ct = default)
     {
-        // The counterparty is the other account of the transfer: the target for a debit, the source for a credit.
+        // The counterparty is the other account of the transfer: the target for a debit, the source for a credit. A
+        // card payment's other side is the bank's settlement account, which means nothing to the customer.
         const string sql = """
             SELECT COUNT(*)
             FROM payments.LedgerEntries
             WHERE AccountId = @AccountId;
 
             SELECT l.EntryId, l.TransferId, l.Side, l.Amount, l.CurrencyCode, l.BalanceAfter, t.Description,
-                   other.Iban AS CounterpartyIban, l.CreatedAt
+                   CASE WHEN other.AccountType = 'Settlement' THEN NULL ELSE other.Iban END AS CounterpartyIban, l.CreatedAt
             FROM payments.LedgerEntries l
             JOIN payments.Transfers t ON t.TransferId = l.TransferId
             JOIN dbo.Accounts other

@@ -49,6 +49,16 @@ public sealed class Notices
             $"{(email && phone ? "E-posta adresiniz ve telefon numaranız" : email ? "E-posta adresiniz" : "Telefon numaranız")} " +
             "güncellendi. Bu değişikliği siz yapmadıysanız şifrenizi değiştirip bankamızla iletişime geçin.", ct);
 
+    public Task CardPaymentApprovedAsync(long userId, decimal amount, string currencyCode, string merchant, CancellationToken ct)
+        => AddAsync(userId, "money-out", "Kartla ödeme",
+            $"{merchant}: {Format(amount, currencyCode)}. Bu ödemeyi siz yapmadıysanız kartınızı hemen geçici olarak kapatın.", ct);
+
+    // A refused payment may be the customer at a till, or someone else trying the card; either way they should know.
+    // The amount may be in a currency the bank does not hold, so it is written from the code as given.
+    public Task CardPaymentDeclinedAsync(long userId, decimal amount, string currencyCode, string merchant, string reason, CancellationToken ct)
+        => AddAsync(userId, "security", "Kart ödemesi onaylanmadı",
+            $"{merchant}, {Format(amount, currencyCode)}: {reason}", ct);
+
     public Task CardBlockedAsync(long userId, bool blocked, CancellationToken ct)
         => AddAsync(userId, "security",
             blocked ? "Kartınız geçici olarak kapatıldı" : "Kartınız yeniden kullanıma açıldı",
@@ -90,8 +100,10 @@ public sealed class Notices
     private Task AddAsync(long userId, string kind, string title, string body, CancellationToken ct)
         => _notifications.AddAsync(new NewNotification(userId, kind, title, body, _time.GetUtcNow().UtcDateTime), ct);
 
-    internal static string Format(Money money)
-        => $"{money.Amount.ToString("N2", Turkish)} {(money.Currency.Code == "TRY" ? "TL" : money.Currency.Code)}";
+    internal static string Format(Money money) => Format(money.Amount, money.Currency.Code);
+
+    private static string Format(decimal amount, string currencyCode)
+        => $"{amount.ToString("N2", Turkish)} {(currencyCode == "TRY" ? "TL" : currencyCode)}";
 
     private static string LastFour(Iban iban) => iban.Value[^4..];
 }

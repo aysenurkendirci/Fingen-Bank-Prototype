@@ -44,7 +44,7 @@ public sealed class StatementEntryRow
     public string CurrencyCode { get; init; } = string.Empty;
     public decimal BalanceAfter { get; init; }
     public string Description { get; init; } = string.Empty;
-    public string CounterpartyIban { get; init; } = string.Empty;
+    public string? CounterpartyIban { get; init; }
     public DateTime CreatedAt { get; init; }
 }
 

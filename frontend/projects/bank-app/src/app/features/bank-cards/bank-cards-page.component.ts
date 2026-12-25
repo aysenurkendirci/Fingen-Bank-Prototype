@@ -1,21 +1,23 @@
 import { Component, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
 
 import { BasePage } from '../../core/page/base-page';
 import { ConfirmService } from '../../core/ui/confirm.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { BankCardsApi } from '../../data-access/api/banking.api';
-import { CardSettingsRequest, CardSettingsResponse } from '../../data-access/models/banking.models';
+import { CardPayment, CardSettingsRequest, CardSettingsResponse } from '../../data-access/models/banking.models';
 import { CardItem } from '../../data-access/models/dashboard.models';
 import { BankCardTileComponent } from '../../shared/finance/bank-card-tile.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { NoticeComponent } from '../../shared/ui/notice.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
+import { CardPaymentsComponent } from './components/card-payments.component';
 import { CardSettingsComponent } from './components/card-settings.component';
 
-/** The cards the bank issued: usage switches, spending limits and a temporary block. */
+/** The cards the bank issued: usage switches, spending limits, a temporary block and the newest payments. */
 @Component({
-  imports: [BankCardTileComponent, CardSettingsComponent, EmptyStateComponent, NoticeComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [BankCardTileComponent, CardPaymentsComponent, CardSettingsComponent, EmptyStateComponent, NoticeComponent, PageHeaderComponent, SkeletonComponent],
   template: `
     <app-page-header title="Banka kartlarım" subtitle="Temassız ödemeyi, internetten alışverişi ve limitleri siz belirlersiniz. Kartınızı kaybettiyseniz buradan hemen kapatın." />
 
@@ -30,9 +32,12 @@ import { CardSettingsComponent } from './components/card-settings.component';
     } @else {
       <div class="space-y-4">
         @for (card of cards(); track card.cardId) {
-          <section class="panel flex flex-col md:flex-row gap-6">
-            <app-bank-card-tile [card]="card" />
-            <app-card-settings class="flex-1 min-w-0" [card]="card" [busy]="busy()" (save)="save(card, $event)" (toggleBlock)="toggleBlock(card)" />
+          <section class="panel">
+            <div class="flex flex-col md:flex-row gap-6">
+              <app-bank-card-tile [card]="card" />
+              <app-card-settings class="flex-1 min-w-0" [card]="card" [busy]="busy()" (save)="save(card, $event)" (toggleBlock)="toggleBlock(card)" />
+            </div>
+            <app-card-payments class="mt-6 pt-4 border-t border-line" [payments]="paymentsOf(card.cardId)" />
           </section>
         }
       </div>
@@ -45,10 +50,29 @@ export class BankCardsPageComponent extends BasePage {
   private readonly toast = inject(ToastService);
 
   protected readonly cards = signal<readonly CardItem[]>([]);
+  protected readonly payments = signal<Readonly<Record<number, readonly CardPayment[]>>>({});
 
   constructor() {
     super();
-    this.load(this.api.list(), (cards) => this.cards.set(cards), 'Kartlar yüklenemedi.');
+    this.load(this.api.list(), (cards) => {
+      this.cards.set(cards);
+      this.loadPayments(cards);
+    }, 'Kartlar yüklenemedi.');
+  }
+
+  /** Empty until the payments arrive, and for a card the list did not cover. */
+  protected paymentsOf(cardId: number): readonly CardPayment[] {
+    const payments: readonly CardPayment[] | undefined = this.payments()[cardId];
+    return payments ?? [];
+  }
+
+  private loadPayments(cards: readonly CardItem[]): void {
+    if (cards.length === 0) return;
+    this.load(
+      forkJoin(cards.map((card) => this.api.payments(card.cardId))),
+      (lists) => this.payments.set(Object.fromEntries(cards.map((card, i) => [card.cardId, lists[i]]))),
+      'Kart ödemeleri yüklenemedi.',
+    );
   }
 
   protected save(card: CardItem, settings: CardSettingsRequest): void {

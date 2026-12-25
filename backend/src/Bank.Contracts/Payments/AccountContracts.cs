@@ -21,7 +21,7 @@ public sealed record OpenAccountRequest(
 
 /// <summary>One line of an account statement, read from the ledger.</summary>
 /// <param name="Side"><c>Debit</c> when money left the account, <c>Credit</c> when it arrived.</param>
-/// <param name="CounterpartyIban">The other account of the transfer.</param>
+/// <param name="CounterpartyIban">The other account of the transfer; null for a card payment, which goes to the bank.</param>
 public sealed record StatementEntryResponse(
     long EntryId,
     long TransferId,
@@ -30,6 +30,6 @@ public sealed record StatementEntryResponse(
     string CurrencyCode,
     decimal BalanceAfter,
     string Description,
-    string CounterpartyIban,
+    string? CounterpartyIban,
     DateTime CreatedAt
 );
