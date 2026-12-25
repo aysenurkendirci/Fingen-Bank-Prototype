@@ -42,7 +42,7 @@ ASVS 4.0'ın bu projeye dokunan maddeleri koda karşı denetlendi. "Kapatıldı"
 | 2.1.1 Şifre en az 12 karakter | Kapatıldı: 8 karakterdi, artık 12 ve bir harf ile bir rakam isteniyor. |
 | 2.1.7 Sızmış şifre listesi kontrolü | Kapatıldı: kayıtta ve şifre değişiminde şifre Pwned Passwords listesine karşı denetlenir. |
 | 2.2.1 Otomatik denemelere karşı koruma | Kapatıldı: IP başına istek sınırına ek olarak hesap başına kilit. 5 yanlış şifre ya da kod 15 dakika kilitler, kilit sırasında doğru şifre de kabul edilmez. |
-| 2.2.3 Güvenlik olaylarının bildirilmesi | Her giriş, kilitlenme, şifre değişikliği ve ikinci doğrulamanın açılıp kapanması müşteriye bildirim olarak gider. |
+| 2.2.3 Güvenlik olaylarının bildirilmesi | Her giriş, kilitlenme, şifre değişikliği, e-posta ya da telefon değişikliği ve ikinci doğrulamanın açılıp kapanması müşteriye bildirim olarak gider. İletişim bilgisi değişikliği önceden sessizdi. |
 | 2.5.x / 3.x Oturum | Kısa ömürlü erişim token'ı, her kullanımda yenilenen HttpOnly cookie, tekrar kullanımda bütün oturumlar kapanır, çıkış sunucuda iptal eder, şifre değişince diğer oturumlar kapanır. 3.3.2 kapatıldı: yenilenen oturum şifre girildikten en çok 12 saat sonra biter; önceden düzenli kullanılan bir oturum hiç bitmiyordu. |
 | 2.8.x Tek kullanımlık kodlar | RFC 6238 TOTP, RFC'nin test vektörleriyle doğrulanır. Anahtar AES-256-GCM ile şifreli saklanır, bir kod iki kez kullanılamaz, kapatmak için şifre ve geçerli bir kod gerekir. |
 | 3.7.1 Hassas değişikliklerde yeniden doğrulama | Kapatıldı: ikinci doğrulamayı açmak yalnızca kod istiyordu; oturumu çalan biri kendi doğrulayıcısını bağlayıp müşteriyi dışarıda bırakabilirdi. Artık şifre de isteniyor. Şifre değiştirme, ikinci doğrulamayı kapatma ve hesap silme zaten şifre istiyordu. |

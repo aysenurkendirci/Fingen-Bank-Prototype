@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using Bank.Contracts.Account;
 using Bank.Contracts.Auth;
 using Bank.IntegrationTests.Infrastructure;
+using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 
 namespace Bank.IntegrationTests;
 
@@ -38,6 +40,21 @@ public sealed class ProfileTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal((email, "5551112233"), (updated!.Email, updated.Phone));
+    }
+
+    [Fact]
+    public async Task ChangedContactDetails_AreNotified_UnchangedOnesAreNot()
+    {
+        var registration = TestUsers.NewRegistration();
+        var (client, userId) = await _factory.CreateUserAsync(registration);
+
+        await client.PutAsJsonAsync("/api/me", new UpdateProfileRequest(registration.Email, registration.Phone));
+        await client.PutAsJsonAsync("/api/me", new UpdateProfileRequest(registration.Email, "5559998877"));
+
+        await using var connection = new SqlConnection(ApiFactory.ConnectionString);
+        var bodies = (await connection.QueryAsync<string>(
+            "SELECT Body FROM dbo.Notifications WHERE UserId = @UserId AND Title = N'İletişim bilgileriniz değişti'", new { UserId = userId })).ToList();
+        Assert.Equal("Telefon numaranız", Assert.Single(bodies)[..17]);
     }
 
     [Fact]
