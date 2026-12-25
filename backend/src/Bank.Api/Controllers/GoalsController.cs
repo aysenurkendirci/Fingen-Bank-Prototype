@@ -58,6 +58,7 @@ public sealed class GoalsController : ControllerBase
 
     /// <summary>Puts a photo of the wish on the goal (JPEG, PNG or WebP, at most 2 MB), replacing any earlier one.</summary>
     [HttpPut("{id:long}/photo")]
+    [EnableRateLimiting(BulkRateLimiting.Policy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(GoalPhotoRules.MaxBytes + 64 * 1024)]
     public async Task<IActionResult> SetPhoto(long id, IFormFile photo, CancellationToken ct)

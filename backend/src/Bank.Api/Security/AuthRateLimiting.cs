@@ -33,13 +33,15 @@ public static class AuthRateLimiting
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, ct) =>
             {
-                context.HttpContext.Response.Headers.RetryAfter = ((int)window.TotalSeconds).ToString();
+                // Every policy answers here; each knows how long its own window still runs.
+                var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var remaining) ? remaining : window;
+                context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new ProblemDetails
                     {
                         Status = StatusCodes.Status429TooManyRequests,
                         Title = "Çok fazla deneme",
-                        Detail = "Kısa sürede çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin."
+                        Detail = "Kısa sürede çok fazla istek geldi. Lütfen biraz bekleyip tekrar deneyin."
                     },
                     options: null,
                     contentType: "application/problem+json",

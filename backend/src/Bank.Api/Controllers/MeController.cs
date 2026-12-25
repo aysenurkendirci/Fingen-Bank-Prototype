@@ -71,6 +71,7 @@ public sealed class MeController : ControllerBase
 
     /// <summary>Downloads everything stored about the signed-in user as a JSON file (KVKK right of access).</summary>
     [HttpGet("data-export")]
+    [EnableRateLimiting(BulkRateLimiting.Policy)]
     public async Task<ActionResult<PersonalDataExport>> ExportPersonalData(CancellationToken ct)
     {
         Response.Headers.ContentDisposition = "attachment; filename=\"kisisel-verilerim.json\"";
