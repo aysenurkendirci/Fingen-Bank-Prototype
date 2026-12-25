@@ -64,7 +64,18 @@ public sealed class FundsTransferTests
         var error = Assert.Throws<DomainException>(
             () => FundsTransfer.Execute(NewAccount(1, 100m), NewAccount(2, 0m), Try(10m), "Ayşe Kaya"));
 
-        Assert.Contains("eşleşmiyor", error.Message);
+        Assert.Equal(FundsTransfer.RecipientMismatch, error.Message);
+    }
+
+    [Fact]
+    public void AWrongName_IsToldBeforeTheTargetsCurrency()
+    {
+        var usd = NewAccount(2, 0m, currency: Currency.USD);
+
+        var error = Assert.Throws<DomainException>(
+            () => FundsTransfer.Execute(NewAccount(1, 100m), usd, Try(10m), "Ayşe Kaya"));
+
+        Assert.Equal(FundsTransfer.RecipientMismatch, error.Message);
     }
 
     [Fact]

@@ -101,7 +101,7 @@ public sealed class TransferMoneyCommandHandler : IRequestHandler<TransferMoneyC
             throw new DomainException("Kumbara hesabından doğrudan para gönderilemez. Hedefler ekranından kendi hesabınıza aktarın.");
 
         var targetId = await _transfers.FindAccountIdAsync(Iban.Parse(request.TargetIban), ct)
-                       ?? throw new DomainException("Bu IBAN'a ait bir hesap bulunamadı.");
+                       ?? throw new DomainException(FundsTransfer.RecipientMismatch);
 
         var accounts = await _transfers.LockAccountsAsync([sourceId, targetId], ct);
         var source = accounts.SingleOrDefault(a => a.Id == sourceId && a.UserId == userId)
