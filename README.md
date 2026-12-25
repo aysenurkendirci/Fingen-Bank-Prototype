@@ -389,8 +389,8 @@ erDiagram
 ```
 
 `HistoryTransactions` is `finance.Transactions`, the history imported from other banks. `Transactions` is the bank's own
-account statement in `dbo`. `Alerts` and `AlertAnswers` are in `monitoring`. `messaging.OutboxMessages` has no foreign keys on purpose, because events carry ids and amounts
-only.
+account statement in `dbo`. `Alerts` and `AlertAnswers` are in `monitoring`. `messaging.OutboxMessages` has no foreign
+keys on purpose, because events carry ids and amounts only.
 
 Some choices worth knowing:
 
