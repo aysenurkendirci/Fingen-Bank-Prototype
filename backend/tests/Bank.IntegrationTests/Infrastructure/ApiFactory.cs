@@ -35,6 +35,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     /// <summary>What the card processor sends in X-Card-Network-Key.</summary>
     public const string CardNetworkKey = "integration-tests-card-network-key-0123456789abcdef";
+    public const string PaymentNetworkKey = "integration-tests-payment-network-key-0123456789abcdef";
 
     /// <summary>
     /// What the API under test connects with: a login holding only the fingen_app role, as in production. Every
@@ -73,6 +74,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Key", "integration-tests-signing-key-0123456789abcdef");
         builder.UseSetting("Security:EncryptionKey", "integration-tests-encryption-key-0123456789abcdef");
         builder.UseSetting("CardNetwork:ApiKey", CardNetworkKey);
+        builder.UseSetting("PaymentNetwork:ApiKey", PaymentNetworkKey);
         // The suite registers and logs in many users from one address; the limit itself is tested in SecurityTests.
         builder.UseSetting("RateLimiting:Auth:PermitLimit", "100000");
         builder.UseSetting("RateLimiting:Money:PermitLimit", "100000");

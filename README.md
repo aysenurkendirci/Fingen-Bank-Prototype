@@ -1,13 +1,15 @@
 # FinGen
 
-A retail bank prototype with a personal finance planner built in. Customers open accounts, send money by IBAN, save towards
-goals and split bills with friends. The planner lays out the coming months day by day, so a tight month shows up before it
-arrives.
+A retail bank prototype with a personal finance planner built in. Customers open accounts, get a debit card, send
+money by IBAN, save towards goals and split bills with friends. The planner lays out the coming months day by day, so a
+tight month shows up before it arrives.
 
 It started as my internship project. I kept working on it until it behaved more like a real bank than a demo: money moves
-through a double-entry ledger, a retried transfer never goes out twice, a customer can take their data out or have it erased
-under KVKK, and the security was checked against OWASP ASVS. It is a portfolio project and will not go live. The planner only
-shows the customer's own obligations and never recommends a product.
+through a double-entry ledger, a salary arrives from another bank through the clearing system, a retried transfer never
+goes out twice, card payments are decided against the card's own settings, unusual payments are flagged for the
+customer, a customer can take their data out or have it erased under KVKK, and the security was checked against OWASP
+ASVS. It is a portfolio project and will not go live. The planner only shows the customer's own obligations and never
+recommends a product.
 
 The interface is in Turkish. Every person and number in the screenshots is made up.
 
@@ -19,6 +21,8 @@ The interface is in Turkish. Every person and number in the screenshots is made 
 | Accounts, today's rates and the converter | The wish list: what she wants, over how many years |
 | ![Splitting a weekend trip](docs/screenshots/splits.png) | ![The next six months](docs/screenshots/cash-flow.png) |
 | A weekend trip split with two friends | The next six months, day by day |
+| ![A debit card and its payments](docs/screenshots/cards.png) | ![A payment flagged as unusual](docs/screenshots/security-alerts.png) |
+| A debit card: switches, limits and its payments, one refused | A large first payment flagged, waiting for her answer |
 | ![The young mode](docs/screenshots/home-young.png) | ![Dark theme](docs/screenshots/home-dark.png) |
 | The young mode: savings first | The dark theme |
 
@@ -28,9 +32,12 @@ More screens are in [docs/screenshots](docs/screenshots): goals, analytics, noti
 
 Banking
 - Accounts in TRY, USD and EUR with generated IBANs, statements read from a double-entry ledger, closing an empty account.
+- Money from other banks: the clearing system (FAST) delivers a payment, the bank checks the name on the account and
+  credits the customer from its clearing account. A delivery sent twice is credited once.
 - Transfers by IBAN with a review step and a receipt. Each transfer carries an Idempotency-Key, so a retry never sends the money
   twice.
-- Debit and credit card settings: contactless and online use, daily and monthly limits, a temporary block.
+- A debit card on any lira demand account, ready at once. Card settings: contactless and online use, daily and monthly
+  limits, a temporary block.
 - Card payments: a card processor asks whether a payment may go through; the card's switches and limits decide, an
   approved payment is posted to the ledger, and the customer sees every payment and why a refused one was refused.
 - Splitting an expense with friends. A friend who banks here is asked in the app and pays their share with a transfer;
@@ -41,8 +48,8 @@ Banking
 
 Savings
 - Goals with their own savings account. Money goes in and out through the ledger like any other transfer.
-- Auto-save: when at least a set amount arrives on an account (a salary), a percentage or a fixed amount moves to the goal in the
-  same transaction.
+- Auto-save: when at least a set amount arrives on an account (a salary from another bank or a transfer), a percentage or a
+  fixed amount moves to the goal in the same transaction.
 - A wish list per year: what is wanted in the customer's own words (the model, the colour, where to), over how many years,
   and a photo if they like. Each wish is a goal with its own savings account.
 
@@ -57,8 +64,8 @@ Customer
 - Profile, contact details, password change, two-step verification with an authenticator app, data export and account
   erasure under KVKK.
 - A notification centre: money sent or received, auto-saves, goals reached, split requests and answers, every
-  sign-in, a lock, a new password, new contact details, two-step verification switched on or off, a blocked card,
-  a card payment and a refused one.
+  sign-in, a lock, a new password, new contact details, two-step verification switched on or off, a new card, a
+  blocked card, a card payment and a refused one, an unusual payment and the answer to it.
 - Light, dark or system theme and an accent colour, saved with the account.
 - A young mode for customers just starting out: a colour of its own, rounder shapes, a plainer first-name voice and
   a home screen that leads with savings and wishes.
@@ -71,12 +78,13 @@ Customer
 | Limits | Money sent to other customers is capped per transfer and per business day, per currency (TRY 250,000 and 750,000 by default). Moves between a customer's own accounts and goals are not limited. |
 | Accounts | A frozen or closed account neither sends nor receives. At most 5 open accounts per currency. Only an empty account closes, and the last lira demand account stays open. |
 | Savings | A goal's savings account only moves money to the owner's own accounts. A goal closes once its savings account is empty. Auto-save never goes past the target and never blocks the payment that triggered it. |
-| Cards | The daily limit cannot exceed the monthly limit. A temporary block can be lifted; cancellation is final, and a cancelled card can no longer be changed. |
+| Cards | A debit card goes on an open lira demand account, one per account until it is cancelled, and starts with TRY 20,000 a day and 100,000 a month. The daily limit cannot exceed the monthly limit. A temporary block can be lifted; cancellation is final, and a cancelled card can no longer be changed. Closing an account cancels its card. |
 | Card payments | Lira debit cards only. Refused when the card is blocked or cancelled, the channel is switched off, the payment would pass the card's daily or monthly limit (Istanbul day and month), or the account is closed or short. Card payments do not count towards the transfer limits. |
+| Money from other banks | Lira only, to an open account whose holder's name matches the one the sender gave. Anything else is refused with a reason and the clearing system returns it. One reference is credited once. |
 | Customers | The T.C. identity number is checked with its check digits. Phone numbers must be Turkish mobile numbers. Passwords need 12 characters with a letter and a digit, and must not be known from a data breach. Five wrong passwords or codes in a row lock the account for 15 minutes. |
 | Splits | Shares cannot add up to more than the expense. A friend's name must match the IBAN holder. A share is settled only by the friend's own transfer to the payer's account for exactly the share, and one transfer settles one share. |
 | Notifications | Written in the same transaction as the change, so a refused transfer leaves none. Moves between a customer's own accounts are not announced. Read ones are removed after 90 days, unread ones stay. |
-| Ledger | Every transfer is two postings that balance. Balances never go negative, enforced by the database as a last line of defence. |
+| Ledger | Every transfer is two postings that balance. Balances never go negative, enforced by the database as a last line of defence. The one exception is the bank's FAST clearing account: its balance is the bank's position with the clearing house and goes below zero as money comes in. |
 
 Limits are read from the `Banking` section of `appsettings.json`. The reasoning is in [ADR-0013](docs/adr/0013-banking-rules.md).
 
@@ -86,6 +94,8 @@ Short-lived access tokens kept in memory, rotating refresh cookies with reuse de
 (authenticator app codes, the key stored encrypted), account lockout after repeated wrong passwords, new passwords
 checked against known breaches without the password leaving the server, rate limits on sign-in and on money movements,
 a strict Content-Security-Policy with a per-request nonce for styles, and secret scanning, CodeQL and Dependabot in CI.
+The card processor and the clearing system each reach their own endpoint with a key they share with the bank; a
+customer's session does not open them, and without the key configured they do not exist.
 The threat model and the OWASP ASVS review are in [SECURITY.md](SECURITY.md).
 
 ## Stack
@@ -107,12 +117,14 @@ flowchart LR
     sql[("SQL Server")]
     rabbit[["RabbitMQ"]]
     tcmb(["VakıfBank API, then TCMB<br/>exchange rates"])
+    networks(["card processor, FAST clearing<br/>each with its own key"])
 
     browser --> nginx --> api --> pipeline --> handlers
+    networks --> api
     handlers --> domain
     handlers --> infra --> sql
     infra -- "outbox publisher" --> rabbit
-    rabbit -- "transfer monitoring" --> handlers
+    rabbit -- "fraud screening" --> handlers
     infra -- "cached, with retry and timeout" --> tcmb
 ```
 
@@ -168,7 +180,7 @@ them on start; anywhere else it refuses to start on a database that is behind th
 | Schema | Tables | What for |
 |---|---|---|
 | dbo | Users, Accounts, Cards, Transactions, RefreshTokens, UserSecurity, UserPreferences, Notifications | the customer, accounts and cards, sessions, sign-in protection |
-| payments | Transfers, LedgerEntries, CardAuthorisations | money movement, double-entry, the answers given to the card processor |
+| payments | Transfers, LedgerEntries, CardAuthorisations | money movement (transfers, card payments, money from other banks), double-entry, the answers given to the card processor |
 | savings | Goals, AutoSaveRuns, GoalPhotos | goals and wishes with their own savings account, and their photos |
 | finance | CreditCards, RecurringCashFlows, InstallmentPlans, ImportBatches, Transactions | the planner's inputs; cards, plans and cash flows are system-versioned |
 | messaging | OutboxMessages | events waiting to be published |
@@ -209,6 +221,8 @@ erDiagram
     Users ||--o{ Shares : owes
     Transfers ||--o| Shares : settles
     Accounts ||--o{ Splits : "receives for"
+    Users ||--o{ Alerts : "is warned by"
+    Alerts ||--o| AlertAnswers : "answered with"
 
     Users {
         bigint UserId PK
@@ -362,10 +376,20 @@ erDiagram
         char TcNo
         datetime ErasedAt
     }
+    Alerts {
+        bigint AlertId PK
+        bigint TransferId UK "no foreign key: the transfer may be archived"
+        bigint UserId FK
+        varchar Flags "RapidSuccession, LargeFirstPayment, AccountEmptied"
+    }
+    AlertAnswers {
+        bigint AlertId PK
+        varchar Answer "Mine or NotMine"
+    }
 ```
 
 `HistoryTransactions` is `finance.Transactions`, the history imported from other banks. `Transactions` is the bank's own
-account statement in `dbo`. `messaging.OutboxMessages` has no foreign keys on purpose, because events carry ids and amounts
+account statement in `dbo`. `Alerts` and `AlertAnswers` are in `monitoring`. `messaging.OutboxMessages` has no foreign keys on purpose, because events carry ids and amounts
 only.
 
 Some choices worth knowing:
@@ -422,6 +446,8 @@ dotnet user-secrets set "Jwt:Key" "<at least 32 random characters>"
 dotnet user-secrets set "Security:EncryptionKey" "<another 32+ random characters>"
 # optional: the key a card processor sends to authorise payments (docs/adr/0018)
 dotnet user-secrets set "CardNetwork:ApiKey" "<32+ random characters>"
+# optional: the key the clearing system sends to deliver money from other banks (docs/adr/0021)
+dotnet user-secrets set "PaymentNetwork:ApiKey" "<32+ random characters>"
 # optional: rates from VakıfBank's sandbox in front of TCMB
 dotnet user-secrets set "MarketData:VakifBank:ClientId" "<client id>"
 dotnet user-secrets set "MarketData:VakifBank:ClientSecret" "<client secret>"
@@ -446,9 +472,12 @@ Integration tests run against a real database, `BankDb_IntegrationTests`, rebuil
 `INTEGRATION_TESTS_DB` to use another server. The two RabbitMQ tests only run when `RABBITMQ_HOST` is set. Outside services (TCMB,
 VakıfBank and the breached password list) are replaced by fakes, so the suite never needs the internet.
 
-The end-to-end tests in `frontend/e2e` sign up their own customers and walk through accounts, transfers, planning, goals
-and the wish list with a photo, splitting an expense between two customers, notifications, the young mode, two-step
-verification, the profile and erasure in a real browser. CI runs them against a fresh database, and also starts the whole
+The end-to-end tests in `frontend/e2e` sign up their own customers and walk through accounts, a salary from another bank,
+transfers, a debit card and its payments, a fraud alert answered with "it was not me", planning, goals and the wish list
+with a photo, splitting an expense between two customers, notifications, the young mode, two-step verification, the
+profile and erasure in a real browser. The tests play the card processor and the clearing system, so they need the same
+keys as the API (`E2E_CARD_NETWORK_KEY`, `E2E_PAYMENT_NETWORK_KEY`); the fraud alert test also needs a broker
+(`E2E_MESSAGING`). Without them those tests are skipped. CI runs them against a fresh database, and also starts the whole
 system with `docker compose` and checks it through nginx, including the style nonce.
 
 ## Known limits
@@ -463,6 +492,9 @@ What a bank going live would still need, marked in the code with "Known limit:" 
   shared key; a real connection adds mutual TLS.
 - A staff side for fraud alerts: the customer answers them, but calling back, disputes and refunds after "it was not
   me" happen outside the app (ADR-0020).
+- Payments to other banks. Money comes in through the clearing system, but transfers only go to accounts at this bank;
+  a payment the bank refuses is answered and not recorded, and the clearing account is not settled with TCMB at the
+  end of the day (ADR-0021).
 - An asymmetric signing key once other services need to check tokens.
 - Destroying the ledger archive under the bank's own destruction policy. Records move there after ten years
   (ADR-0019); every other record has a retention period and is removed when it runs out (ADR-0005).
@@ -498,3 +530,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0018](docs/adr/0018-card-authorisation.md) | Card payments authorised against the card's own settings |
 | [0019](docs/adr/0019-ledger-archive.md) | The ledger moves to an archive after its ten-year retention |
 | [0020](docs/adr/0020-transfer-monitoring.md) | Completed transfers screened for fraud from the broker |
+| [0021](docs/adr/0021-incoming-payments-and-debit-cards.md) | Money from other banks through the clearing system, and debit cards |

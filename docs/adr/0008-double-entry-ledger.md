@@ -13,7 +13,7 @@ Bir bakiyenin neden o değerde olduğunu açıklayabilmek, bankacılıkta temel 
 - Her satır, işlemden sonraki bakiyeyi (`BalanceAfter`) taşır. Hesap ekstresi doğrudan bu tablodan okunur.
 - Kayıtlar eklenir, hiçbir zaman güncellenmez ya da silinmez. Hata düzeltmesi, ters yönde yeni bir transfer olarak yapılır.
 - Kurallar domain'de (`FundsTransfer`): aynı hesap, aynı para birimi, tam kuruş, aktif hesaplar, yeterli bakiye ve alıcı adının hesap sahibiyle eşleşmesi. İki hesap da kontrol edilmeden hiçbir bakiye değiştirilmez.
-- Veritabanı kuralı tekrar eder: `(TransferId, Side)` benzersiz, tutar pozitif, bakiye eksi olamaz. Uygulama hatası olsa bile tablo tutarsız duruma geçemez.
+- Veritabanı kuralı tekrar eder: `(TransferId, Side)` benzersiz, tutar pozitif, bakiye eksi olamaz. Uygulama hatası olsa bile tablo tutarsız duruma geçemez. Tek istisna bankanın FAST takas hesabıdır: bakiyesi takas sistemindeki pozisyondur ve başka bankalardan para geldikçe eksiye iner; kural o hesabı adıyla anar (ADR-0021).
 - `dbo.Transactions` müşteriye dönük hareket listesi (panel) olarak yazılmaya devam eder. Gerçeğin kaynağı ledger'dır.
 
 ## Değerlendirilen alternatif

@@ -6,8 +6,9 @@ namespace Bank.IntegrationTests.Infrastructure;
 public static class TestData
 {
     /// <summary>
-    /// Accounts are opened empty through the API and there is no deposit endpoint, so funded accounts are seeded
-    /// directly. The IBAN is valid, but uses a different bank code than the API so the two can never collide.
+    /// Accounts are opened empty through the API, and money reaches them through the payment network or a transfer;
+    /// tests about something else seed funded accounts directly. The IBAN is valid, but uses a different bank code
+    /// than the API so the two can never collide.
     /// </summary>
     public static async Task<(long AccountId, string Iban)> AddAccountAsync(long userId, decimal balance, string currencyCode = "TRY")
     {

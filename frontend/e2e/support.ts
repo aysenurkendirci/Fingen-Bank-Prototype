@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { APIRequestContext, Page, expect } from '@playwright/test';
 
 /** A valid T.C. identity number that is different on every call, so every test signs up its own customer. */
 export function newTcNo(): string {
@@ -51,4 +51,68 @@ export async function confirmDialog(page: Page, button: string): Promise<void> {
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: button }).click();
+}
+
+/** The name signUp registers, as the bank holds it. */
+export const holderName = 'Deniz Kaya';
+
+/** Opens a lira demand account through the accounts screen and returns its IBAN without spaces. */
+export async function openLiraAccount(page: Page): Promise<string> {
+  await page.goto('/dashboard/accounts');
+  const before = await page.locator('app-iban-copy').count();
+  await page.getByRole('button', { name: 'Hesap aç' }).click();
+  await page.getByRole('button', { name: 'Hesabı aç' }).click();
+  await expect(page.locator('app-iban-copy')).toHaveCount(before + 1);
+  return (await page.locator('app-iban-copy').last().innerText()).replace(/\s/g, '');
+}
+
+/**
+ * The outside networks are played by the test, with the keys CI gives both the API and the tests. Without them
+ * the endpoints do not exist and the tests that need them are skipped.
+ */
+export const networkKeys = {
+  payment: process.env['E2E_PAYMENT_NETWORK_KEY'] ?? '',
+  card: process.env['E2E_CARD_NETWORK_KEY'] ?? '',
+};
+
+const reference = (prefix: string) => `${prefix}-${crypto.randomUUID()}`.slice(0, 36);
+
+/** Money another bank sent, delivered by the clearing system (docs/adr/0021). */
+export async function receiveFromAnotherBank(
+  request: APIRequestContext,
+  iban: string,
+  amount: number,
+  description: string,
+): Promise<void> {
+  const response = await request.post('/api/payment-network/incoming', {
+    headers: { 'X-Payment-Network-Key': networkKeys.payment },
+    data: {
+      reference: reference('fast'),
+      targetIban: iban,
+      recipientName: holderName,
+      senderName: 'ACME Yazılım A.Ş.',
+      senderIban: 'TR330006100519786457841326',
+      amount,
+      currencyCode: 'TRY',
+      description,
+    },
+  });
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).credited).toBe(true);
+}
+
+/** A payment on one of the bank's cards, asked about by the card processor (docs/adr/0018). */
+export async function payByCard(
+  request: APIRequestContext,
+  cardId: number,
+  amount: number,
+  channel: 'InStore' | 'Contactless' | 'Online',
+  merchantName: string,
+): Promise<boolean> {
+  const response = await request.post('/api/card-network/authorisations', {
+    headers: { 'X-Card-Network-Key': networkKeys.card },
+    data: { cardId, reference: reference('card'), amount, currencyCode: 'TRY', channel, merchantName },
+  });
+  expect(response.ok()).toBe(true);
+  return (await response.json()).approved;
 }

@@ -15,9 +15,6 @@ public interface ICardAuthorisationRepository
     /// <summary>Loads and locks the card, with the account it spends from and whether it is a debit card.</summary>
     Task<CardForAuthorisation?> LockCardAsync(long cardId, CancellationToken ct = default);
 
-    /// <summary>The bank's account that card payments in the currency are collected on.</summary>
-    Task<long> SettlementAccountIdAsync(string currencyCode, CancellationToken ct = default);
-
     /// <summary>
     /// What was approved on the card in the current Istanbul day and month, by the database clock that stamps every
     /// authorisation.

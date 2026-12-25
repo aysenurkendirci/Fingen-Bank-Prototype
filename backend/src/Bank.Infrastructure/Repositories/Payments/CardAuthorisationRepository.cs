@@ -53,15 +53,6 @@ public sealed class CardAuthorisationRepository : ICardAuthorisationRepository
                 row.CardType == "Debit");
     }
 
-    public async Task<long> SettlementAccountIdAsync(string currencyCode, CancellationToken ct = default)
-    {
-        var id = await QuerySingleAsync<long?>(
-            "SELECT AccountId FROM dbo.Accounts WHERE AccountType = 'Settlement' AND CurrencyCode = @CurrencyCode",
-            new { CurrencyCode = Ansi(currencyCode, 3) }, _session.Transaction, ct);
-
-        return id ?? throw new InvalidOperationException($"There is no card settlement account in {currencyCode}; V019 creates the lira one.");
-    }
-
     public async Task<(decimal Today, decimal ThisMonth)> SumApprovedAsync(long cardId, CancellationToken ct = default)
     {
         const string sql = IstanbulPeriods + """

@@ -10,7 +10,10 @@ public enum AccountStatus
     Closed
 }
 
-/// <summary>A customer's bank account. The balance only changes through <see cref="Withdraw"/> and <see cref="Deposit"/>.</summary>
+/// <summary>
+/// A bank account: a customer's, or one of the bank's clearing accounts. The balance only changes through
+/// <see cref="Withdraw"/> and <see cref="Deposit"/>.
+/// </summary>
 public sealed class Account
 {
     public long Id { get; }
@@ -19,6 +22,12 @@ public sealed class Account
     public string HolderName { get; }
     public AccountStatus Status { get; }
     public Money Balance { get; private set; }
+
+    /// <summary>
+    /// The bank's position with a clearing system rather than anyone's money (<see cref="ClearingAccounts"/>). Only
+    /// the FAST clearing account is drawn on, and it may go below zero: what the clearing house owes the bank.
+    /// </summary>
+    public bool IsClearing => ClearingAccounts.MayGoNegative(Iban);
 
     public Currency Currency => Balance.Currency;
 
@@ -52,7 +61,7 @@ public sealed class Account
     {
         EnsureUsable(amount, "Gönderen hesap işleme kapalı.");
 
-        if (amount > Balance)
+        if (amount > Balance && !IsClearing)
             throw new DomainException("Hesap bakiyesi yetersiz.");
     }
 

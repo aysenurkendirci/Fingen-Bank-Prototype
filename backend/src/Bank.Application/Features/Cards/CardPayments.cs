@@ -9,6 +9,7 @@ using Bank.Application.Common.Exceptions;
 using Bank.Application.Features.Notifications;
 using Bank.Contracts.Cards;
 using Bank.Contracts.Events;
+using Bank.Domain.Accounts;
 using Bank.Domain.Cards;
 using Bank.Domain.ValueObjects;
 using FluentValidation;
@@ -77,7 +78,7 @@ public sealed class AuthoriseCardPaymentCommandHandler : IRequestHandler<Authori
         var merchant = request.MerchantName.Trim();
 
         // The card is locked above, so these sums cannot change before this payment is recorded.
-        var settlementId = await _authorisations.SettlementAccountIdAsync(Currency.TRY.Code, ct);
+        var (settlementId, _) = await _transfers.ClearingAccountAsync(ClearingAccounts.Card, ct);
         var accounts = await _transfers.LockAccountsAsync([found.AccountId, settlementId], ct);
         var account = accounts.Single(a => a.Id == found.AccountId);
         var settlement = accounts.Single(a => a.Id == settlementId);

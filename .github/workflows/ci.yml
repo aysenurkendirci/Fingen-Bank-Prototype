@@ -126,11 +126,21 @@ jobs:
         if: always()
         run: docker compose down --volumes
 
-  # The app in a real browser against a real API and database: sign-up, accounts, transfers, planning, goals,
-  # profile and erasure (frontend/e2e).
+  # The app in a real browser against a real API and database: sign-up, accounts, transfers, cards, money from
+  # other banks, fraud alerts, planning, goals, profile and erasure (frontend/e2e).
   e2e:
     runs-on: ubuntu-latest
     services:
+      # The fraud screening reads completed transfers from the broker, so the security alert test needs one.
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -148,6 +158,13 @@ jobs:
       ConnectionStrings__BankDb: "Server=localhost,1433;Database=BankDb_E2E;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True"
       Jwt__Key: "ci-only-signing-key-that-is-long-enough-123"
       Security__EncryptionKey: "ci-only-encryption-key-that-is-long-enough-123"
+      Messaging__Enabled: "true"
+      # The tests play the card processor and the clearing system, so they and the API share the keys.
+      CardNetwork__ApiKey: "ci-only-card-network-key-that-is-long-enough"
+      PaymentNetwork__ApiKey: "ci-only-payment-network-key-that-is-long-enough"
+      E2E_CARD_NETWORK_KEY: "ci-only-card-network-key-that-is-long-enough"
+      E2E_PAYMENT_NETWORK_KEY: "ci-only-payment-network-key-that-is-long-enough"
+      E2E_MESSAGING: "true"
     steps:
       - uses: actions/checkout@v7
 
