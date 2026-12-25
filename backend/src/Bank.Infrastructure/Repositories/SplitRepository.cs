@@ -34,7 +34,7 @@ public sealed class SplitRepository : ISplitRepository
             SELECT a.AccountId, a.UserId, CONCAT(u.FirstName, N' ', u.LastName) AS HolderName, a.Status
             FROM dbo.Accounts a
             JOIN dbo.Users u ON u.UserId = a.UserId
-            WHERE a.Iban = @Iban
+            WHERE a.Iban = @Iban AND a.AccountType <> 'Settlement'
             """;
 
         return (await QueryAsync<AccountHolderRow>(sql, new { Iban = new DbString { Value = iban, IsAnsi = true, IsFixedLength = true, Length = 26 } }, ct))

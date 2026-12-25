@@ -44,7 +44,7 @@ public static class TestData
     }
 
     /// <summary>Cards are issued by the bank, not through this API, so they are seeded too.</summary>
-    public static async Task<long> AddCardAsync(long userId, long accountId, string status = "Active")
+    public static async Task<long> AddCardAsync(long userId, long accountId, string status = "Active", string cardType = "Debit")
     {
         await using var connection = new SqlConnection(ApiFactory.ConnectionString);
         await connection.OpenAsync();
@@ -53,11 +53,12 @@ public static class TestData
         command.CommandText = """
             INSERT INTO dbo.Cards (UserId, AccountId, CardLastFour, CardType, Status, DailyLimit, MonthlyLimit)
             OUTPUT INSERTED.CardId
-            VALUES (@UserId, @AccountId, '4242', 'Debit', @Status, 5000, 50000)
+            VALUES (@UserId, @AccountId, '4242', @CardType, @Status, 5000, 50000)
             """;
         command.Parameters.AddWithValue("@UserId", userId);
         command.Parameters.AddWithValue("@AccountId", accountId);
         command.Parameters.AddWithValue("@Status", status);
+        command.Parameters.AddWithValue("@CardType", cardType);
 
         return (long)(await command.ExecuteScalarAsync())!;
     }

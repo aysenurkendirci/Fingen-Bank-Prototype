@@ -31,6 +31,8 @@ Banking
 - Transfers by IBAN with a review step and a receipt. Each transfer carries an Idempotency-Key, so a retry never sends the money
   twice.
 - Debit and credit card settings: contactless and online use, daily and monthly limits, a temporary block.
+- Card payments: a card processor asks whether a payment may go through; the card's switches and limits decide, an
+  approved payment is posted to the ledger, and the customer sees every payment and why a refused one was refused.
 - Splitting an expense with friends. A friend who banks here is asked in the app and pays their share with a transfer;
   a friend outside is marked paid by hand.
 
@@ -52,7 +54,8 @@ Customer
 - Profile, contact details, password change, two-step verification with an authenticator app, data export and account
   erasure under KVKK.
 - A notification centre: money sent or received, auto-saves, goals reached, split requests and answers, every
-  sign-in, a lock, a new password, two-step verification switched on or off, a blocked card.
+  sign-in, a lock, a new password, new contact details, two-step verification switched on or off, a blocked card,
+  a card payment and a refused one.
 - Light, dark or system theme and an accent colour, saved with the account.
 - A young mode for customers just starting out: a colour of its own, rounder shapes, a plainer first-name voice and
   a home screen that leads with savings and wishes.
@@ -66,6 +69,7 @@ Customer
 | Accounts | A frozen or closed account neither sends nor receives. At most 5 open accounts per currency. Only an empty account closes, and the last lira demand account stays open. |
 | Savings | A goal's savings account only moves money to the owner's own accounts. A goal closes once its savings account is empty. Auto-save never goes past the target and never blocks the payment that triggered it. |
 | Cards | The daily limit cannot exceed the monthly limit. A temporary block can be lifted; cancellation is final, and a cancelled card can no longer be changed. |
+| Card payments | Lira debit cards only. Refused when the card is blocked or cancelled, the channel is switched off, the payment would pass the card's daily or monthly limit (Istanbul day and month), or the account is closed or short. Card payments do not count towards the transfer limits. |
 | Customers | The T.C. identity number is checked with its check digits. Phone numbers must be Turkish mobile numbers. Passwords need 12 characters with a letter and a digit, and must not be known from a data breach. Five wrong passwords or codes in a row lock the account for 15 minutes. |
 | Splits | Shares cannot add up to more than the expense. A friend's name must match the IBAN holder. A share is settled only by the friend's own transfer to the payer's account for exactly the share, and one transfer settles one share. |
 | Notifications | Written in the same transaction as the change, so a refused transfer leaves none. Moves between a customer's own accounts are not announced. Read ones are removed after 90 days, unread ones stay. |
@@ -160,7 +164,7 @@ them on start; anywhere else it refuses to start on a database that is behind th
 | Schema | Tables | What for |
 |---|---|---|
 | dbo | Users, Accounts, Cards, Transactions, RefreshTokens, UserSecurity, UserPreferences, Notifications | the customer, accounts and cards, sessions, sign-in protection |
-| payments | Transfers, LedgerEntries | money movement, double-entry |
+| payments | Transfers, LedgerEntries, CardAuthorisations | money movement, double-entry, the answers given to the card processor |
 | savings | Goals, AutoSaveRuns, GoalPhotos | goals and wishes with their own savings account, and their photos |
 | finance | CreditCards, RecurringCashFlows, InstallmentPlans, ImportBatches, Transactions | the planner's inputs; cards, plans and cash flows are system-versioned |
 | messaging | OutboxMessages | events waiting to be published |
@@ -175,6 +179,8 @@ erDiagram
     Users ||--o{ Transfers : sends
     Accounts ||--o{ Transfers : "source or target"
     Transfers ||--|{ LedgerEntries : "posted as"
+    Cards ||--o{ CardAuthorisations : "asked about"
+    Transfers ||--o| CardAuthorisations : "pays"
     Accounts ||--o{ LedgerEntries : "posted to"
     Accounts ||--o{ Transactions : statement
     Users ||--o{ Goals : saves
@@ -209,7 +215,7 @@ erDiagram
     Accounts {
         bigint AccountId PK
         bigint UserId FK
-        varchar AccountType "Demand, Time, ForeignCurrency, Savings"
+        varchar AccountType "Demand, Time, ForeignCurrency, Savings, Settlement"
         char CurrencyCode
         char Iban UK
         decimal Balance "never below zero"
@@ -231,6 +237,16 @@ erDiagram
         bigint SourceAccountId FK
         bigint TargetAccountId FK
         decimal Amount
+        varchar Kind "Transfer or Card"
+    }
+    CardAuthorisations {
+        bigint AuthorisationId PK
+        bigint CardId FK
+        varchar Reference UK "the processor's"
+        decimal Amount
+        varchar Channel
+        varchar Outcome
+        bigint TransferId FK "only when approved"
     }
     LedgerEntries {
         bigint EntryId PK
@@ -394,6 +410,8 @@ dotnet run --project src/Bank.Database      # creates BankDb and applies the mig
 cd src/Bank.Api
 dotnet user-secrets set "Jwt:Key" "<at least 32 random characters>"
 dotnet user-secrets set "Security:EncryptionKey" "<another 32+ random characters>"
+# optional: the key a card processor sends to authorise payments (docs/adr/0018)
+dotnet user-secrets set "CardNetwork:ApiKey" "<32+ random characters>"
 # optional: rates from VakıfBank's sandbox in front of TCMB
 dotnet user-secrets set "MarketData:VakifBank:ClientId" "<client id>"
 dotnet user-secrets set "MarketData:VakifBank:ClientSecret" "<client secret>"
@@ -430,7 +448,9 @@ What a bank going live would still need, marked in the code with "Known limit:" 
 - A second factor on every sign-in, as BDDK expects for internet banking. Today it is optional and an authenticator app
   code; an SMS code needs an SMS provider.
 - Rate limit counters shared between API instances; each instance counts on its own.
-- Card payments. Card limits and switches are stored and checked, but no authorisation flow uses them yet.
+- Card payments in full: the money is taken when a payment is approved, without the separate hold, clearing, refunds
+  and chargebacks of a card scheme, and only lira debit cards are authorised. The processor proves itself with a
+  shared key; a real connection adds mutual TLS.
 - A consumer for the published events, and an asymmetric signing key once other services need to check tokens.
 - Archiving the ledger after its ten-year retention. Every other record has a retention period and is removed when it
   runs out (ADR-0005).
@@ -463,3 +483,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0015](docs/adr/0015-notifications.md) | Notification centre |
 | [0016](docs/adr/0016-sign-in-security.md) | Account lockout and two-step verification |
 | [0017](docs/adr/0017-least-privilege-database-login.md) | The API's own database login with row rights only |
+| [0018](docs/adr/0018-card-authorisation.md) | Card payments authorised against the card's own settings |

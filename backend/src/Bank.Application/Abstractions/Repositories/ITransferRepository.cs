@@ -15,13 +15,14 @@ public interface ITransferRepository
     /// </summary>
     Task<StoredTransfer?> FindByIdempotencyKeyAsync(long userId, string idempotencyKey, CancellationToken ct = default);
 
+    /// <summary>A customer's account by IBAN; the bank's own accounts are not something to send money to.</summary>
     Task<long?> FindAccountIdAsync(Iban iban, CancellationToken ct = default);
 
     /// <summary>Loads and locks the accounts, always in ascending id order so two opposite transfers cannot deadlock.</summary>
     Task<IReadOnlyList<Account>> LockAccountsAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct = default);
 
     /// <summary>
-    /// What the user sent to other customers today in one currency. "Today" is the Istanbul business day by the
+    /// What the user sent to other customers today in one currency, by transfer; card payments have their own limits. "Today" is the Istanbul business day by the
     /// database clock, the same clock that stamps every transfer.
     /// </summary>
     Task<decimal> SumSentToOthersTodayAsync(long userId, string currencyCode, CancellationToken ct = default);
@@ -32,6 +33,15 @@ public interface ITransferRepository
     Task<StoredTransfer?> GetAsync(long userId, long transferId, CancellationToken ct = default);
 }
 
+public enum TransferKind
+{
+    /// <summary>Money the customer sent by IBAN, or moved between their own accounts.</summary>
+    Transfer,
+
+    /// <summary>A card payment, collected on the bank's card settlement account.</summary>
+    Card
+}
+
 public sealed record NewTransfer(
     long UserId,
     string IdempotencyKey,
@@ -40,7 +50,8 @@ public sealed record NewTransfer(
     Account Target,
     Money Amount,
     string Description,
-    TransferPostings Postings);
+    TransferPostings Postings,
+    TransferKind Kind = TransferKind.Transfer);
 
 public sealed class StoredTransfer
 {

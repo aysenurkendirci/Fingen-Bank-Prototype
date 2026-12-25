@@ -45,7 +45,7 @@ public sealed class TransferRepository : ITransferRepository
     {
         var connection = await _session.GetConnectionAsync(ct);
         return await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
-            "SELECT AccountId FROM dbo.Accounts WHERE Iban = @Iban",
+            "SELECT AccountId FROM dbo.Accounts WHERE Iban = @Iban AND AccountType <> 'Settlement'",
             new { Iban = iban.Value },
             _session.Transaction,
             cancellationToken: ct));
@@ -97,9 +97,9 @@ public sealed class TransferRepository : ITransferRepository
             DECLARE @Created TABLE (TransferId BIGINT);
 
             INSERT INTO payments.Transfers
-                (UserId, IdempotencyKey, RequestHash, SourceAccountId, TargetAccountId, Amount, CurrencyCode, Description)
+                (UserId, IdempotencyKey, RequestHash, SourceAccountId, TargetAccountId, Amount, CurrencyCode, Description, Kind)
             OUTPUT INSERTED.TransferId INTO @Created
-            VALUES (@UserId, @IdempotencyKey, @RequestHash, @SourceAccountId, @TargetAccountId, @Amount, @CurrencyCode, @Description);
+            VALUES (@UserId, @IdempotencyKey, @RequestHash, @SourceAccountId, @TargetAccountId, @Amount, @CurrencyCode, @Description, @Kind);
 
             DECLARE @TransferId BIGINT = (SELECT TransferId FROM @Created);
 
@@ -108,8 +108,8 @@ public sealed class TransferRepository : ITransferRepository
                    (@TransferId, @TargetAccountId, 'Credit', @Amount, @CurrencyCode, @TargetBalanceAfter);
 
             INSERT INTO dbo.Transactions (AccountId, Amount, Direction, Category, Description)
-            VALUES (@SourceAccountId, @Amount, 'Outbound', N'Transfer', @Description),
-                   (@TargetAccountId, @Amount, 'Inbound', N'Transfer', @Description);
+            VALUES (@SourceAccountId, @Amount, 'Outbound', @Category, @Description),
+                   (@TargetAccountId, @Amount, 'Inbound', @Category, @Description);
 
             SELECT @TransferId;
             """;
@@ -127,7 +127,9 @@ public sealed class TransferRepository : ITransferRepository
             CurrencyCode = transfer.Amount.Currency.Code,
             transfer.Description,
             SourceBalanceAfter = transfer.Postings.Debit.BalanceAfter.Amount,
-            TargetBalanceAfter = transfer.Postings.Credit.BalanceAfter.Amount
+            TargetBalanceAfter = transfer.Postings.Credit.BalanceAfter.Amount,
+            Kind = transfer.Kind.ToString(),
+            Category = transfer.Kind == TransferKind.Card ? "Kart" : "Transfer"
         };
 
         long transferId;
@@ -159,7 +161,7 @@ public sealed class TransferRepository : ITransferRepository
             JOIN dbo.Accounts target ON target.AccountId = t.TargetAccountId
             WHERE t.UserId = @UserId AND t.CurrencyCode = @CurrencyCode
               AND t.CreatedAt >= @FromUtc AND t.CreatedAt < @ToUtc
-              AND target.UserId <> @UserId
+              AND target.UserId <> @UserId AND t.Kind = 'Transfer'
             """;
 
         var connection = await _session.GetConnectionAsync(ct);
