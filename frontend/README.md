@@ -21,6 +21,9 @@ node scripts/check-layers.mjs # the import rules between layers
 ```
 
 The end-to-end tests sign up their own customers, so they need no fixed data. Locally they use the installed Chrome.
+The tests that play the card processor and the clearing system need the keys the API was started with
+(`E2E_CARD_NETWORK_KEY`, `E2E_PAYMENT_NETWORK_KEY`), and the fraud alert test a broker (`E2E_MESSAGING`); without
+them those tests are skipped.
 
 ## Where things are
 

@@ -21,6 +21,7 @@ Eksik olan, bir bankanın internet şubesinde müşterinin her gün karşılaşt
 - Hesap yalnızca bakiyesi sıfırsa kapatılır. Hedeflere ait kumbara hesapları hedefle birlikte kapanır. Son vadesiz TL hesabı kapatılamaz, çünkü gelen paranın yatacağı bir hesap gerekir. Kapanan hesabı izleyen otomatik birikim kuralı da kaldırılır.
 - Bir para biriminde en fazla 5 açık hesap olabilir. Kumbara hesapları bu sayıya dahil değildir.
 - Kartın günlük limiti aylık limitinden büyük olamaz. İstek, veritabanı kısıtına ulaşmadan anlaşılır bir mesajla reddedilir.
+- Banka kartı yalnızca açık bir vadesiz TL hesaba verilir, hesap başına iptal edilmemiş tek kart olur. Kart günlük 20.000, aylık 100.000 TL limitle başlar (`Banking:DebitCardDailyLimit`, `Banking:DebitCardMonthlyLimit`). Hesap kapanınca kartı iptal edilir (ADR-0021).
 - Telefon numarası Türkiye cep telefonu biçiminde olmalıdır, çünkü banka doğrulama kodlarını bu kanaldan gönderir.
 - Bütün sınırlar `appsettings.json` içindeki `Banking` bölümünden okunur. Her kurulum kendi değerlerini verebilir.
 
