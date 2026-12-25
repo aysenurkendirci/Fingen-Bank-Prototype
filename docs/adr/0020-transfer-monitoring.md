@@ -29,6 +29,15 @@ yavaşlayan ya da hata veren bir kural ödemeyi de durdururdu. Ödemeyi engelley
   Tutar kuralları lira transferlere uygulanır. Müşterinin kendi hesapları arasındaki aktarımlar hiçbir kurala girmez.
 - Tarama ödemeyi durdurmaz; para zaten gitmiştir. Bulgu `monitoring.Alerts`'e dolandırıcılık ekibi için yazılır ve müşteriye
   bildirim merkezinden haber verilir, çünkü işlemi kendisinin yapıp yapmadığını en hızlı o bilir.
+- Müşteri "Güvenlik uyarıları" ekranında her uyarıyı yanıtlar:
+  - "Bu işlem bana ait" uyarıyı kapatır ve şifre ister. Oturumu çalan biri kendi ödemesini böyle onaylayıp izini
+    silemez. Yanlış şifre, giriş ekranındaki gibi sayılır ve kilide götürür.
+  - "Bu işlemi ben yapmadım" hiçbir şey sormaz, çünkü yalnızca müşteriyi korur. Bütün aktif kartları geçici olarak kapatır,
+    bu oturum dahil bütün oturumları sonlandırır ve müşteriye yeniden girip şifresini değiştirmesini söyler.
+  - Yanıt bir kez verilir ve `monitoring.AlertAnswers`'a ayrı bir satır olarak eklenir; uyarının kendisi değişmez. Yanıt,
+    kartlar ve oturumlar tek transaction'dadır. Şifre bundan önce, ayrı denetlenir; aksi halde geri alınan transaction yanlış
+    şifre sayacını da geri alırdı.
+- Uygulamada personel rolü yok, bu yüzden ekran müşterinin ekranıdır. Ekibin göreceği yanıtlar uyarının yanında durur.
 - Uyarılar 8 yıl saklanır (5549 sayılı Kanun, madde 8), işlenen mesaj kimlikleri bir hafta. Uyarının transfere yabancı anahtarı
   yoktur; transfer 10 yıl sonra arşive taşınabilir (ADR-0019), uyarı onu bekletmemeli.
 - API'nin login'i uyarı ekleyip silebilir ama değiştiremez.
@@ -39,9 +48,7 @@ yavaşlayan ya da hata veren bir kural ödemeyi de durdururdu. Ödemeyi engelley
   bekler.
 - Kurallar transferin üzerinden saniyeler sonra çalışır. Ödeme anında karar vermek gerekseydi (örneğin kart ödemesinde) kural
   yetkilendirmenin içine girmeliydi; kartın kendi limitleri bunun yerini tutuyor (ADR-0018).
-- Uyarılar için bir inceleme ekranı yok. Uyarılar tabloda durur. Bir ekibin onları kapatması ya da müşteriyle görüşmesi bu
-  prototipin dışında.
-- Uyarılar KVKK veri indirme dosyasına girmez. Müşteri bulguyu zaten bildirim olarak alır; iç risk değerlendirmesinin
-  ayrıntısını paylaşmak, dolandırıcıya hangi kalıbın yakalandığını söylemek olurdu.
+- Dolandırıcılık ekibinin kendi ekranı yok. "Ben yapmadım" yanıtını izleyen arama, itiraz ve para iadesi bu prototipin dışında.
+- Uyarılar müşteriye gerekçeleriyle gösterildiği için KVKK veri indirme dosyasına da girer.
 - Entegrasyon testleri taramayı komutla doğrudan çalıştırır ve broker istemez. Broker üzerinden uçtan uca test, RabbitMQ'nun
   olduğu CI'da çalışır.

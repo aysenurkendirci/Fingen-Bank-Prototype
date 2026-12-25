@@ -56,6 +56,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/splits/splits-page.component').then((m) => m.SplitsPageComponent),
       },
       {
+        path: 'security-alerts',
+        title: 'Güvenlik uyarıları',
+        loadComponent: () =>
+          import('./features/security-alerts/security-alerts-page.component').then((m) => m.SecurityAlertsPageComponent),
+      },
+      {
         path: 'notifications',
         title: 'Bildirimler',
         loadComponent: () =>

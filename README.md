@@ -36,7 +36,8 @@ Banking
 - Splitting an expense with friends. A friend who banks here is asked in the app and pays their share with a transfer;
   a friend outside is marked paid by hand.
 - Fraud screening of every completed transfer and card payment, taken off RabbitMQ: payments in quick succession, a large
-  first payment to someone new, an emptied account. A flag is recorded for the fraud team and the customer is told.
+  first payment to someone new, an emptied account. The customer is told and answers on a security alerts screen. "It
+  was me" needs the password; "it was not me" stops every card and ends every session at once.
 
 Savings
 - Goals with their own savings account. Money goes in and out through the ledger like any other transfer.
@@ -173,7 +174,7 @@ them on start; anywhere else it refuses to start on a database that is behind th
 | messaging | OutboxMessages | events waiting to be published |
 | splits | Splits, Shares | expenses split with friends and who owes what |
 | compliance | ErasedIdentities | who was erased under KVKK, and when |
-| monitoring | HandledMessages, Alerts | fraud screening of completed transfers: which broker messages were handled, what was flagged |
+| monitoring | HandledMessages, Alerts, AlertAnswers | fraud screening of completed transfers: which broker messages were handled, what was flagged, what the customer answered |
 | archive | Transfers, LedgerEntries, CardAuthorisations, Transactions, AutoSaveRuns, ShareSettlements | records past their ten-year retention, out of the API's reach |
 
 ```mermaid
@@ -460,8 +461,8 @@ What a bank going live would still need, marked in the code with "Known limit:" 
 - Card payments in full: the money is taken when a payment is approved, without the separate hold, clearing, refunds
   and chargebacks of a card scheme, and only lira debit cards are authorised. The processor proves itself with a
   shared key; a real connection adds mutual TLS.
-- A review screen for fraud alerts. Transfers are screened and alerts recorded, but nobody can work through them in
-  the app yet (ADR-0020).
+- A staff side for fraud alerts: the customer answers them, but calling back, disputes and refunds after "it was not
+  me" happen outside the app (ADR-0020).
 - An asymmetric signing key once other services need to check tokens.
 - Destroying the ledger archive under the bank's own destruction policy. Records move there after ten years
   (ADR-0019); every other record has a retention period and is removed when it runs out (ADR-0005).

@@ -1,6 +1,7 @@
 using Bank.Contracts.Cards;
 using Bank.Contracts.Dashboard;
 using Bank.Contracts.Finance;
+using Bank.Contracts.Monitoring;
 using Bank.Contracts.Notifications;
 using Bank.Contracts.Payments;
 using Bank.Contracts.Savings;
@@ -27,7 +28,8 @@ public sealed record PersonalDataExport(
     IReadOnlyList<CardItem> BankCards,
     IReadOnlyList<CardPaymentResponse> CardPayments,
     IReadOnlyList<ShareRequestResponse> ShareRequests,
-    SignInSecurityExport SignInSecurity
+    SignInSecurityExport SignInSecurity,
+    IReadOnlyList<SecurityAlertResponse> SecurityAlerts
 );
 
 /// <summary>A bank account with every movement in its ledger, oldest last as on screen.</summary>

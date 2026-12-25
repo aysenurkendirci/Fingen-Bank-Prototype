@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ITransferRepository, TransferRepository>();
         services.AddScoped<ICardAuthorisationRepository, CardAuthorisationRepository>();
         services.AddScoped<ITransferMonitoringRepository, Repositories.Monitoring.TransferMonitoringRepository>();
+        services.AddScoped<ISecurityAlertRepository, Repositories.Monitoring.SecurityAlertRepository>();
         services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IErasureRepository, ErasureRepository>();

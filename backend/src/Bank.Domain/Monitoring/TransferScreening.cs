@@ -13,6 +13,16 @@ public enum ScreeningFlag
     AccountEmptied,
 }
 
+/// <summary>The customer's answer to an alert.</summary>
+public enum AlertAnswer
+{
+    /// <summary>The customer made the payment; the alert is closed.</summary>
+    Mine,
+
+    /// <summary>Someone else did: the customer's cards are stopped and every session ends.</summary>
+    NotMine,
+}
+
 /// <summary>What the screening needs to know about one completed transfer and the customer's recent activity.</summary>
 /// <param name="PaymentsInWindow">
 /// The customer's payments to others, transfers and card payments, within <see cref="TransferScreening.Window"/> up to and

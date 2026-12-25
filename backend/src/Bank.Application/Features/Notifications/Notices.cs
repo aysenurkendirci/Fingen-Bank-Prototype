@@ -62,8 +62,13 @@ public sealed class Notices
     // Sent after the money moved, so it asks the customer to act rather than saying a payment was stopped.
     public Task UnusualActivityAsync(long userId, decimal amount, string currencyCode, CancellationToken ct)
         => AddAsync(userId, "security", "Olağan dışı bir işlem",
-            $"Hesabınızdan çıkan {Format(amount, currencyCode)} tutarındaki işlem alışkanlıklarınızdan farklı göründü. Siz yaptıysanız bir şey " +
-            "yapmanız gerekmiyor. Siz yapmadıysanız şifrenizi değiştirin, kartlarınızı geçici olarak kapatın ve bankamızı arayın.", ct);
+            $"Hesabınızdan çıkan {Format(amount, currencyCode)} tutarındaki işlem alışkanlıklarınızdan farklı göründü. Güvenlik " +
+            "uyarıları ekranından bu işlemi sizin yapıp yapmadığınızı bize bildirin.", ct);
+
+    public Task PaymentDisownedAsync(long userId, int cardsBlocked, CancellationToken ct)
+        => AddAsync(userId, "security", "İşlemi bildirdiniz",
+            (cardsBlocked > 0 ? $"{cardsBlocked} kartınız geçici olarak kapatıldı ve " : "") +
+            "bütün oturumlarınız sonlandırıldı. Yeniden girip şifrenizi değiştirin; ekibimiz sizinle iletişime geçecek.", ct);
 
     public Task CardBlockedAsync(long userId, bool blocked, CancellationToken ct)
         => AddAsync(userId, "security",
