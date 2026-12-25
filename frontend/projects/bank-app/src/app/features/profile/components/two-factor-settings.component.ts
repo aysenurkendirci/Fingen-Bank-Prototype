@@ -11,7 +11,8 @@ import { NoticeComponent } from '../../../shared/ui/notice.component';
 
 /**
  * Switching the second factor on and off. Setting it up shows a new key once, as a QR code and as text, and turns
- * it on only after a code from the app proves the key arrived. Turning it off needs the password and a code.
+ * it on only after the password and a code from the app prove who asks and that the key arrived. Turning it off
+ * needs the password and a code too.
  * The section loads and saves on its own, so the profile page does not have to know about it.
  */
 @Component({
@@ -58,10 +59,17 @@ import { NoticeComponent } from '../../../shared/ui/notice.component';
             </div>
           </li>
           <li>
-            <p>2. Uygulamanın gösterdiği 6 haneli kodu yazın.</p>
+            <p>2. Şifrenizi ve uygulamanın gösterdiği 6 haneli kodu yazın.</p>
             <form class="mt-2 flex flex-wrap items-end gap-3" (ngSubmit)="confirm()">
-              <input class="input w-40 tabular-nums tracking-[0.3em]" name="confirmCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="000000" [(ngModel)]="code" />
-              <button type="submit" class="btn-primary" [disabled]="busy() || !code">Doğrula ve aç</button>
+              <label class="field">
+                <span class="field-label">Şifreniz</span>
+                <input class="input" type="password" name="confirmPassword" autocomplete="current-password" [(ngModel)]="password" />
+              </label>
+              <label class="field">
+                <span class="field-label">Kod</span>
+                <input class="input w-40 tabular-nums tracking-[0.3em]" name="confirmCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="000000" [(ngModel)]="code" />
+              </label>
+              <button type="submit" class="btn-primary" [disabled]="busy() || !password || !code">Doğrula ve aç</button>
               <button type="button" class="btn-link" (click)="cancelSetup()">Vazgeç</button>
             </form>
           </li>
@@ -106,7 +114,7 @@ export class TwoFactorSettingsComponent extends BasePage {
   }
 
   protected confirm(): void {
-    this.act(this.api.confirmTwoFactor(this.code.replace(/\s/g, '')), {
+    this.act(this.api.confirmTwoFactor(this.password, this.code.replace(/\s/g, '')), {
       fallback: 'Kod doğrulanamadı.',
       onDone: (status) => {
         this.status.set(status);
@@ -133,6 +141,7 @@ export class TwoFactorSettingsComponent extends BasePage {
   protected cancelSetup(): void {
     this.setup.set(null);
     this.qr.set(null);
+    this.password = '';
     this.code = '';
   }
 }

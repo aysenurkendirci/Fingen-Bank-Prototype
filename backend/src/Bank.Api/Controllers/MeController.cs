@@ -53,7 +53,7 @@ public sealed class MeController : ControllerBase
     [HttpPost("two-factor/confirm")]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     public async Task<ActionResult<TwoFactorStatusResponse>> ConfirmTwoFactor([FromBody] ConfirmTwoFactorRequest request, CancellationToken ct)
-        => Ok(await _sender.Send(new ConfirmTwoFactorCommand(request.Code), ct));
+        => Ok(await _sender.Send(new ConfirmTwoFactorCommand(request.Password, request.Code), ct));
 
     [HttpDelete("two-factor")]
     [EnableRateLimiting(AuthRateLimiting.Policy)]

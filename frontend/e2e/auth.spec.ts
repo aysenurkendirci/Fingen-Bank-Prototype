@@ -47,6 +47,7 @@ test.describe('signing up and in', () => {
     await expect(page.getByAltText('Doğrulayıcı uygulama için QR kod')).toBeVisible();
     const secret = (await page.getByTestId('two-factor-secret').innerText()).replace(/\s/g, '');
 
+    await page.locator('input[name=confirmPassword]').fill(customer.password);
     await page.locator('input[name=confirmCode]').fill(totp(secret));
     await page.getByRole('button', { name: 'Doğrula ve aç' }).click();
     await expect(page.locator('#iki-adim')).toContainText('Açık');

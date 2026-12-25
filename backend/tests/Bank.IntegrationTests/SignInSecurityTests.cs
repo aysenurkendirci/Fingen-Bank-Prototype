@@ -188,11 +188,28 @@ public sealed class SignInSecurityTests
         var (client, _) = await _factory.CreateUserAsync();
         await client.PostAsync("/api/me/two-factor/setup", null);
 
-        var confirm = await client.PostAsJsonAsync("/api/me/two-factor/confirm", new ConfirmTwoFactorRequest("123456"));
+        var confirm = await client.PostAsJsonAsync("/api/me/two-factor/confirm", new ConfirmTwoFactorRequest(TestUsers.Password, "123456"));
         var status = await client.GetFromJsonAsync<TwoFactorStatusResponse>("/api/me/two-factor");
 
         Assert.Equal(HttpStatusCode.Unauthorized, confirm.StatusCode);
         Assert.False(status!.Enabled);
+    }
+
+    [Fact]
+    public async Task SwitchingTheFactorOn_NeedsThePassword_AndAWrongOneCounts()
+    {
+        var (client, userId) = await _factory.CreateUserAsync();
+        var setup = await (await client.PostAsync("/api/me/two-factor/setup", null)).Content.ReadFromJsonAsync<TwoFactorSetupResponse>();
+        var code = Totp.CodeAt(Base32Decode(setup!.Secret), Step);
+
+        var refused = await client.PostAsJsonAsync("/api/me/two-factor/confirm", new ConfirmTwoFactorRequest("Not-The-Password-1", code));
+        var status = await client.GetFromJsonAsync<TwoFactorStatusResponse>("/api/me/two-factor");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.False(status!.Enabled);
+        await using var connection = new SqlConnection(ApiFactory.ConnectionString);
+        Assert.Equal(1, await connection.QuerySingleAsync<int>(
+            "SELECT FailedSignIns FROM dbo.UserSecurity WHERE UserId = @UserId", new { UserId = userId }));
     }
 
     private static long Step => Totp.StepAt(ApiFactory.Now);
@@ -201,7 +218,7 @@ public sealed class SignInSecurityTests
     {
         var setup = await (await client.PostAsync("/api/me/two-factor/setup", null)).Content.ReadFromJsonAsync<TwoFactorSetupResponse>();
         var secret = Base32Decode(setup!.Secret);
-        var confirmed = await client.PostAsJsonAsync("/api/me/two-factor/confirm", new ConfirmTwoFactorRequest(Totp.CodeAt(secret, confirmAtStep)));
+        var confirmed = await client.PostAsJsonAsync("/api/me/two-factor/confirm", new ConfirmTwoFactorRequest(TestUsers.Password, Totp.CodeAt(secret, confirmAtStep)));
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
         return secret;
     }
