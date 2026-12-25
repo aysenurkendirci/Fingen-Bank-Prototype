@@ -67,9 +67,9 @@ public sealed class HousekeepingTests
     private static Task<long> AddTokenAsync(SqlConnection connection, long userId, DateTime created, DateTime expires, long? replacedBy)
         => connection.QuerySingleAsync<long>(
             """
-            INSERT INTO dbo.RefreshTokens (UserId, TokenHash, CreatedAt, ExpiresAt, RevokedAt, ReplacedByTokenId)
+            INSERT INTO dbo.RefreshTokens (UserId, TokenHash, SessionStartedAt, CreatedAt, ExpiresAt, RevokedAt, ReplacedByTokenId)
             OUTPUT INSERTED.TokenId
-            VALUES (@UserId, @Hash, @Created, @Expires, CASE WHEN @ReplacedBy IS NULL THEN NULL ELSE @Created END, @ReplacedBy)
+            VALUES (@UserId, @Hash, @Created, @Created, @Expires, CASE WHEN @ReplacedBy IS NULL THEN NULL ELSE @Created END, @ReplacedBy)
             """,
             new { UserId = userId, Hash = RandomNumberGenerator.GetBytes(32), Created = created, Expires = expires, ReplacedBy = replacedBy });
 

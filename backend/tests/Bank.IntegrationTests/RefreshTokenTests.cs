@@ -126,12 +126,33 @@ public sealed class RefreshTokenTests
         var (_, token) = await RegisterAsync();
         await using var connection = new SqlConnection(ApiFactory.ConnectionString);
         // The API clock is pinned to 31 March 2026 (see ApiFactory.Now); this is a day earlier. The check
-        // constraint wants the expiry after creation, so creation moves back too.
+        // constraints want the expiry after creation and the session start before it, so both move back too.
         await connection.ExecuteAsync(
-            "UPDATE dbo.RefreshTokens SET CreatedAt = '2026-03-01', ExpiresAt = '2026-03-30' WHERE TokenHash = HASHBYTES('SHA2_256', @Token)",
+            "UPDATE dbo.RefreshTokens SET SessionStartedAt = '2026-03-01', CreatedAt = '2026-03-01', ExpiresAt = '2026-03-30' WHERE TokenHash = HASHBYTES('SHA2_256', @Token)",
             new { Token = Ascii(token) });
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(token)).StatusCode);
+    }
+
+    // ASVS 3.3.2: refreshing keeps a session alive, but only up to a fixed time after the password was typed.
+    [Fact]
+    public async Task ARefreshedSession_KeepsItsStart_AndEndsTwelveHoursAfterSignIn()
+    {
+        var (_, token) = await RegisterAsync();
+        var signedInAt = ApiFactory.Now.UtcDateTime.AddHours(-11);
+        await using var connection = new SqlConnection(ApiFactory.ConnectionString);
+        await connection.ExecuteAsync(
+            "UPDATE dbo.RefreshTokens SET SessionStartedAt = @SignedInAt, CreatedAt = @SignedInAt WHERE TokenHash = HASHBYTES('SHA2_256', @Token)",
+            new { SignedInAt = signedInAt, Token = Ascii(token) });
+
+        var refreshed = await RefreshAsync(token);
+        var next = await connection.QuerySingleAsync<(DateTime SessionStartedAt, DateTime ExpiresAt)>(
+            "SELECT SessionStartedAt, ExpiresAt FROM dbo.RefreshTokens WHERE TokenHash = HASHBYTES('SHA2_256', @Token)",
+            new { Token = Ascii(CookieValue(refreshed)) });
+
+        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+        Assert.Equal(signedInAt, next.SessionStartedAt);
+        Assert.Equal(signedInAt.AddHours(12), next.ExpiresAt);
     }
 
     [Fact]

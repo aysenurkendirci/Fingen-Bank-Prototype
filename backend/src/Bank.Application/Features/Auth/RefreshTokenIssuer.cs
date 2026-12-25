@@ -23,18 +23,28 @@ public sealed class RefreshTokenIssuer
         _time = time;
     }
 
-    public async Task<IssuedRefreshToken> IssueAsync(long userId, CancellationToken ct)
+    /// <summary>The first token of a new session, after the password (and the code, if asked) was checked.</summary>
+    public Task<IssuedRefreshToken> IssueAsync(long userId, CancellationToken ct)
+        => IssueAsync(userId, sessionStartedAt: _time.GetUtcNow().UtcDateTime, ct);
+
+    /// <summary>
+    /// The next token of a running session. It slides forward like the one it replaces, but never past the
+    /// session's maximum: then the customer types the password again.
+    /// </summary>
+    public async Task<IssuedRefreshToken> IssueAsync(long userId, DateTime sessionStartedAt, CancellationToken ct)
     {
         // 256 random bits: guessing one is not feasible, so a fast hash is enough (unlike passwords).
         var value = Convert.ToBase64String(RandomNumberGenerator.GetBytes(TokenBytes))
             .Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
         var now = _time.GetUtcNow().UtcDateTime;
-        var expiresAt = now + _policy.RefreshTokenLifetime;
-        var id = await _tokens.AddAsync(userId, Hash(value), now, expiresAt, ct);
+        var expiresAt = Min(now + _policy.RefreshTokenLifetime, sessionStartedAt + _policy.MaxSessionLifetime);
+        var id = await _tokens.AddAsync(userId, Hash(value), sessionStartedAt, now, expiresAt, ct);
 
         return new IssuedRefreshToken(value, expiresAt, id);
     }
+
+    private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
 
     public static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
 }

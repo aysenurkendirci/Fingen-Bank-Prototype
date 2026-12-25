@@ -38,6 +38,7 @@ public sealed class AuthCommandTests
     public AuthCommandTests()
     {
         _policy.RefreshTokenLifetime.Returns(TimeSpan.FromHours(8));
+        _policy.MaxSessionLifetime.Returns(TimeSpan.FromHours(12));
         var issuer = new RefreshTokenIssuer(_refreshTokens, _policy, TimeProvider.System);
         _security.GetAsync(Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new UserSecurityRow());
         var notices = new Notices(Substitute.For<INotificationRepository>(), TimeProvider.System);

@@ -18,7 +18,7 @@ Bankacılık uygulamalarında yaygın olan iki token'lı modele geçilecek:
 
 | | Erişim token'ı | Yenileme token'ı |
 |---|---|---|
-| Ömür | 5–10 dakika | birkaç saat (kayan) |
+| Ömür | 5–10 dakika | 8 saat (kayan), oturum başına en çok 12 saat |
 | Nerede | Sadece bellekte (Angular servisinde bir signal) | `HttpOnly; Secure; SameSite=Strict` cookie, path `/api/auth/refresh` |
 | Script okuyabilir mi | Evet, ama sekme kapanınca yok olur | Hayır |
 | Sunucuda | Saklanmaz | Hash'i `dbo.RefreshTokens` tablosunda: kullanıcı, oluşturulma, son kullanma, iptal zamanı, yerine geçen token |
@@ -49,7 +49,13 @@ başlığını da istiyor (CSRF).
 
 Web istemcisi de geçti. Erişim token'ı yalnızca bellekte duruyor, sayfa yenilenince uygulama açılmadan cookie ile yenisi alınıyor. 401 alan istek tek bir yenilemeden sonra tekrar deneniyor. Birlikte düşen istekler aynı yenilemeyi bekliyor. Sekmeler de Web Locks ile sıraya giriyor, çünkü aynı anda gelen iki yenileme tek kullanımlık cookie için hırsızlık gibi görünürdü. `Jwt:ExpiresMinutes` 10 oldu.
 
+Kayan süreye sonradan bir tavan eklendi. Her yenileme yeni token'a tam 8 saat veriyordu, yani en az 8 saatte bir kullanılan bir
+oturum hiç bitmiyordu; çalınmış bir cookie düzenli yenilenerek sonsuza kadar açık tutulabilirdi. Artık her token oturumun
+başladığı anı (`SessionStartedAt`) taşıyor, bu an yenilemede yeni token'a aynen geçiyor ve hiçbir token bu andan 12 saat sonrasını
+geçemiyor (`Session:MaxSessionHours`, ASVS 3.3.2). Sonra müşteri şifresini yeniden giriyor.
+
 ## Sonuçlar
 
 - Çalınan bir erişim token'ı en fazla 10 dakika işe yarar, çıkış yapmak yenileme token'ını sunucuda iptal eder.
+- Çalınan bir yenileme token'ı, ne kadar yenilenirse yenilensin, oturum açıldıktan en fazla 12 saat sonra işe yaramaz.
 - "Kullanılmış token tekrar gelince bütün oturumlar kapanır" senaryosu bir entegrasyon testiyle kilitli.
