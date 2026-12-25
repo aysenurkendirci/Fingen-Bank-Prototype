@@ -9,5 +9,4 @@ Güvenlik
 
 Sonra
 - [ ] Yayınlanan olaylar için bir tüketici, örneğin dolandırıcılık izleme
-- [ ] Defterin 10 yıllık saklama süresinden sonra arşivlenmesi
 - [ ] iOS uygulaması (Swift)

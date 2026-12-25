@@ -71,7 +71,7 @@ ayarlarından değiştirilebilir.
 
 | Kayıt | Süre | Dayanak |
 |---|---|---|
-| Hesaplar, transferler, defter (`dbo.Accounts`, `payments.*`, `dbo.Transactions`) | Silinmez, anonim kalır | Ticari defter ve belgeler 10 yıl saklanır (TTK madde 82). Defter karşı tarafın kaydı olduğu için tek taraflı silinemez; 10 yıldan sonrası arşivleme işidir. |
+| Hesaplar, transferler, defter (`dbo.Accounts`, `payments.*`, `dbo.Transactions`) | Silinmez, anonim kalır | Ticari defter ve belgeler 10 yıl saklanır (TTK madde 82). Defter karşı tarafın kaydı olduğu için tek taraflı silinemez. Süre dolunca arşive taşınır (ADR-0019). |
 | Silinen müşterinin T.C. numarası (`compliance.ErasedIdentities`) | Silmeden 8 yıl sonra silinir | Kimlik kayıtları ilişki bittikten sonra 8 yıl saklanır (5549 sayılı Kanun, madde 8). |
 | Kişisel finans verisi, hedefler, fotoğraflar, harcama bölmeleri, bildirimler, tercihler | Hesap silinince hemen | Saklama yükümlülüğü yok. |
 | Okunmuş bildirimler | 90 gün | İşini bitirmiş kayıt. Okunmamışlar silinmez. |
@@ -85,4 +85,4 @@ ayarlarından değiştirilebilir.
   silme durumu oluşmaz.
 - Bir silme ancak şifre yeniden girilirse ve hesaplarda para yoksa çalışır. Silinen kullanıcının eski token'ları birkaç saniye içinde
   reddedilir.
-- Silinen müşterinin T.C. numarası 8 yıl sonra otomatik silinir. Defterin 10 yıldan sonra arşivlenmesi kapsam dışında.
+- Silinen müşterinin T.C. numarası 8 yıl sonra otomatik silinir. Defter 10 yıl sonra arşive taşınır (ADR-0019).

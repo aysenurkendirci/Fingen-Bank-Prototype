@@ -29,21 +29,38 @@ public sealed class HousekeepingOptions
     /// </summary>
     public int ErasedIdentityRetentionYears { get; init; } = 8;
 
+    /// <summary>
+    /// How long transfers and the ledger stay in the live tables: ten years from the end of the year they were made
+    /// in (TTK article 82). After that they move to the archive (docs/adr/0019).
+    /// </summary>
+    public int LedgerRetentionYears { get; init; } = 10;
+
     /// <summary>Rows removed per statement, so one run never holds long locks on a busy table.</summary>
     public int BatchSize { get; init; } = 1_000;
 }
 
-public sealed record HousekeepingResult(int RefreshTokens, int PublishedEvents, int ReadNotifications, int ErasedIdentities);
+public sealed record HousekeepingResult(
+    int RefreshTokens, int PublishedEvents, int ReadNotifications, int ErasedIdentities, int ArchivedTransfers, int ArchivedRecords)
+{
+    public bool DidAnything => RefreshTokens + PublishedEvents + ReadNotifications + ErasedIdentities + ArchivedTransfers + ArchivedRecords > 0;
+}
 
 /// <summary>
 /// Removes rows that have done their job: refresh tokens long past expiry, events the broker already received,
 /// notifications read long ago, and the identity numbers of erased customers once their retention period is over.
 /// None of them is history a customer relies on; left alone they only grow. Deletes run in small batches.
+/// The ledger is not deleted: past its retention period it moves to the archive.
 /// </summary>
 public sealed class HousekeepingRunner
 {
+    private static readonly TimeZoneInfo Istanbul = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
     private readonly SqlConnectionFactory _connections;
     private readonly HousekeepingOptions _options;
+
+    // The ledger cutoff moves once a year. Once everything before it is archived nothing new can fall behind it,
+    // since rows are stamped by the database clock, so later runs that year skip the scan.
+    private DateTime _ledgerArchivedBefore = DateTime.MinValue;
 
     public HousekeepingRunner(SqlConnectionFactory connections, IOptions<HousekeepingOptions> options)
     {
@@ -80,8 +97,8 @@ public sealed class HousekeepingRunner
         var removedNotifications = await DeleteInBatchesAsync(
             connection, notifications, nowUtc.AddDays(-_options.ReadNotificationRetentionDays), ct);
 
-        // The ledger itself stays: commercial law keeps transaction records for ten years (TTK article 82), and
-        // the other side of every transfer still needs them. Only the identity number kept apart is removed.
+        // The ledger the erased customer took part in stays: it is the other side's record too. Only the identity
+        // number kept apart is removed.
         const string erasedIdentities = """
             DELETE TOP (@Batch) FROM compliance.ErasedIdentities WHERE ErasedAt < @Cutoff;
             SELECT @@ROWCOUNT;
@@ -89,8 +106,49 @@ public sealed class HousekeepingRunner
         var removedIdentities = await DeleteInBatchesAsync(
             connection, erasedIdentities, nowUtc.AddYears(-_options.ErasedIdentityRetentionYears), ct);
 
-        return new HousekeepingResult(removedTokens, removedEvents, removedNotifications, removedIdentities);
+        var (archivedTransfers, archivedRecords) = await ArchiveLedgerAsync(connection, nowUtc, ct);
+
+        return new HousekeepingResult(
+            removedTokens, removedEvents, removedNotifications, removedIdentities, archivedTransfers, archivedRecords);
     }
+
+    /// <summary>
+    /// The first moment that is still inside the ledger's retention period. A record made in 2016 is kept until the
+    /// end of 2026, so in 2027 everything before 1 January 2017, Istanbul time, may go.
+    /// </summary>
+    public static DateTime LedgerCutoff(DateTime nowUtc, int retentionYears)
+    {
+        var localYear = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc), Istanbul).Year;
+        var startOfYear = new DateTime(localYear - retentionYears, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(startOfYear, Istanbul);
+    }
+
+    private async Task<(int Transfers, int Records)> ArchiveLedgerAsync(
+        System.Data.Common.DbConnection connection, DateTime nowUtc, CancellationToken ct)
+    {
+        var cutoff = LedgerCutoff(nowUtc, _options.LedgerRetentionYears);
+        if (cutoff <= _ledgerArchivedBefore)
+            return (0, 0);
+
+        int transfers = 0, records = 0;
+        while (true)
+        {
+            var batch = await connection.QuerySingleAsync<ArchiveBatch>(new CommandDefinition(
+                "payments.ArchiveLedger",
+                new { Cutoff = cutoff, Now = nowUtc, BatchSize = _options.BatchSize },
+                commandType: System.Data.CommandType.StoredProcedure,
+                cancellationToken: ct));
+            transfers += batch.Transfers;
+            records += batch.OtherRecords;
+            if (!batch.More)
+                break;
+        }
+
+        _ledgerArchivedBefore = cutoff;
+        return (transfers, records);
+    }
+
+    private sealed record ArchiveBatch(int Transfers, int OtherRecords, bool More);
 
     private async Task<int> DeleteInBatchesAsync(System.Data.Common.DbConnection connection, string sql, DateTime cutoff, CancellationToken ct)
     {
@@ -130,10 +188,11 @@ public sealed class HousekeepingService : BackgroundService
             try
             {
                 var result = await _runner.RunOnceAsync(_time.GetUtcNow().UtcDateTime, stoppingToken);
-                if (result.RefreshTokens + result.PublishedEvents + result.ReadNotifications + result.ErasedIdentities > 0)
+                if (result.DidAnything)
                     _logger.LogInformation(
-                        "Housekeeping removed {RefreshTokens} expired refresh tokens, {PublishedEvents} published events, {ReadNotifications} read notifications and {ErasedIdentities} erased identities past retention",
-                        result.RefreshTokens, result.PublishedEvents, result.ReadNotifications, result.ErasedIdentities);
+                        "Housekeeping removed {RefreshTokens} expired refresh tokens, {PublishedEvents} published events, {ReadNotifications} read notifications and {ErasedIdentities} erased identities past retention, and archived {ArchivedTransfers} transfers and {ArchivedRecords} other ledger records",
+                        result.RefreshTokens, result.PublishedEvents, result.ReadNotifications, result.ErasedIdentities,
+                        result.ArchivedTransfers, result.ArchivedRecords);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
