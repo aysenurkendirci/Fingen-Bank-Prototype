@@ -1,4 +1,4 @@
-# The whole system on one machine: database, broker, migrations, API and web app.
+# The whole system on one machine: database, broker, rate limit store, migrations, API and web app.
 #
 #   cp .env.example .env    # then put real values in .env (it is not committed)
 #   docker compose up --build
@@ -39,6 +39,19 @@ services:
       timeout: 5s
       retries: 10
 
+  # Counts the API's rate limits, so every API instance shares one budget per client (docs/adr/0022). Valkey is the
+  # open source fork of Redis and speaks the same protocol. Counters are worth nothing after a restart: no disk.
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+
   # The only service with the administrator's password: it changes the schema and creates the API's login.
   migrator:
     build:
@@ -72,10 +85,13 @@ services:
       Messaging__RabbitMq__Host: rabbitmq
       Messaging__RabbitMq__UserName: bank
       Messaging__RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      RateLimiting__Redis: "valkey:6379,password=${VALKEY_PASSWORD}"
     depends_on:
       migrator:
         condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      valkey:
         condition: service_healthy
 
   web:

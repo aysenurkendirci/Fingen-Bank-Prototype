@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Bank.Api.Security.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -12,8 +13,8 @@ namespace Bank.Api.Security;
 /// Partitioned by remote IP. Behind a reverse proxy every request would share the proxy's address, so a
 /// deployment must enable forwarded headers before this partitioning is meaningful.
 ///
-/// Known limit: the counters live in this process. With more than one API instance each has its own budget,
-/// so the real limit is the configured one times the number of instances; a shared store (Redis) would fix it.
+/// With <c>RateLimiting:Redis</c> set the counters are shared by every API instance; without it each instance
+/// counts on its own, and the real limit is the configured one times the number of instances.
 /// </remarks>
 public static class AuthRateLimiting
 {
@@ -26,9 +27,8 @@ public static class AuthRateLimiting
 
         return services.AddRateLimiter(options =>
         {
-            options.AddPolicy(Policy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 }));
+            options.AddPolicy(Policy, context => RateLimitPartitions.FixedWindow(
+                context, Policy, context.Connection.RemoteIpAddress?.ToString() ?? "unknown", permitLimit, window));
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, ct) =>
