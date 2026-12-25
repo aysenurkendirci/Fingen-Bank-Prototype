@@ -170,6 +170,7 @@ them on start; anywhere else it refuses to start on a database that is behind th
 | messaging | OutboxMessages | events waiting to be published |
 | splits | Splits, Shares | expenses split with friends and who owes what |
 | compliance | ErasedIdentities | who was erased under KVKK, and when |
+| archive | Transfers, LedgerEntries, CardAuthorisations, Transactions, AutoSaveRuns, ShareSettlements | records past their ten-year retention, out of the API's reach |
 
 ```mermaid
 erDiagram
@@ -371,6 +372,10 @@ Some choices worth knowing:
 - The planner's tables are temporal (system-versioned), so every change to a card or a plan keeps its earlier version.
 - Erasure is one stored procedure, `compliance.EraseUser`. It deletes the person's own data with its history, closes the
   accounts and anonymises the user row. The ledger stays, because the other side of each transfer still needs it.
+- The ledger is kept for ten years from the end of the year it was written in (TTK article 82). After that the hourly
+  housekeeping moves it, with the card payments and statement lines, into the `archive` schema through
+  `payments.ArchiveLedger`. The API may call the procedure but cannot read the archive. Every entry carries its balance
+  after, so the entries that stay and the balances do not change.
 
 ## Layout
 
@@ -452,8 +457,8 @@ What a bank going live would still need, marked in the code with "Known limit:" 
   and chargebacks of a card scheme, and only lira debit cards are authorised. The processor proves itself with a
   shared key; a real connection adds mutual TLS.
 - A consumer for the published events, and an asymmetric signing key once other services need to check tokens.
-- Archiving the ledger after its ten-year retention. Every other record has a retention period and is removed when it
-  runs out (ADR-0005).
+- Destroying the ledger archive under the bank's own destruction policy. Records move there after ten years
+  (ADR-0019); every other record has a retention period and is removed when it runs out (ADR-0005).
 
 ## Docs
 
@@ -484,3 +489,4 @@ Decisions are written up as ADRs in [docs/adr](docs/adr), in Turkish:
 | [0016](docs/adr/0016-sign-in-security.md) | Account lockout and two-step verification |
 | [0017](docs/adr/0017-least-privilege-database-login.md) | The API's own database login with row rights only |
 | [0018](docs/adr/0018-card-authorisation.md) | Card payments authorised against the card's own settings |
+| [0019](docs/adr/0019-ledger-archive.md) | The ledger moves to an archive after its ten-year retention |
