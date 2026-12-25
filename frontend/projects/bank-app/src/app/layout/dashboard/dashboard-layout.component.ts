@@ -51,6 +51,7 @@ export class DashboardLayoutComponent {
         { path: '/dashboard/transfer', label: 'Para transferi', young: 'Para gönder', icon: 'send_money' },
         { path: '/dashboard/bank-cards', label: 'Banka kartlarım', young: 'Kartların', icon: 'payments' },
         { path: '/dashboard/splits', label: 'Harcama bölme', young: 'Hesabı bölüş', icon: 'call_split' },
+        { path: '/dashboard/security-alerts', label: 'Güvenlik uyarıları', young: 'Güvenlik', icon: 'shield' },
       ],
     },
     {

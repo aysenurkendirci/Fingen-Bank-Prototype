@@ -66,6 +66,8 @@ export class LoginComponent extends BasePage {
     if (this.params.get('registered') === '1') return 'Hesabınız oluşturuldu. Giriş yapabilirsiniz.';
     if (this.params.get('expired') === '1') return 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.';
     if (this.params.get('erased') === '1') return 'Hesabınız silindi.';
+    if (this.params.get('reported') === '1')
+      return 'Bildiriminizi aldık. Kartlarınız geçici olarak kapatıldı ve bütün oturumlar sonlandırıldı. Giriş yapıp şifrenizi değiştirin.';
     return null;
   }
 
