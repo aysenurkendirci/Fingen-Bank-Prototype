@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ITransactionHistoryRepository, TransactionHistoryRepository>();
         services.AddScoped<ITransferRepository, TransferRepository>();
         services.AddScoped<ICardAuthorisationRepository, CardAuthorisationRepository>();
+        services.AddScoped<ITransferMonitoringRepository, Repositories.Monitoring.TransferMonitoringRepository>();
         services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IErasureRepository, ErasureRepository>();
@@ -94,5 +95,8 @@ public static class DependencyInjection
         services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
         services.AddSingleton<OutboxProcessor>();
         services.AddHostedService<OutboxPublisherService>();
+
+        if (section.GetValue(nameof(MessagingOptions.TransferMonitoring) + ":" + nameof(TransferMonitoringOptions.Enabled), true))
+            services.AddHostedService<TransferMonitorConsumer>();
     }
 }

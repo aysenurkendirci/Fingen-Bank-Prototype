@@ -9,7 +9,8 @@ Müşteri hesabına para geldiğini, otomatik birikimin çalıştığını, bir 
 ## Karar
 
 - Bildirimler `dbo.Notifications` tablosuna, anlattıkları değişiklikle aynı transaction içinde yazılır. Reddedilen bir transfer bildirim bırakmaz, kaydedilen bir transfer bildirimsiz kalmaz.
-- Outbox'tan okuyan ayrı bir tüketici yazılmadı. Bildirim metni müşterinin dilinde ve hesap numarasının son dört hanesiyle oluşur; bunun için gereken bilgi zaten işlemin içinde var. Olaylar ise kişisel veri taşımaz, tüketicinin bu bilgileri yeniden okuması gerekirdi.
+- Bildirimler için outbox'tan okuyan ayrı bir tüketici yazılmadı. (Dolandırıcılık taraması öyle çalışır, ADR-0020; o
+  yalnızca id'lere ihtiyaç duyar.) Bildirim metni müşterinin dilinde ve hesap numarasının son dört hanesiyle oluşur; bunun için gereken bilgi zaten işlemin içinde var. Olaylar ise kişisel veri taşımaz, tüketicinin bu bilgileri yeniden okuması gerekirdi.
 - Bütün bildirim metinleri tek bir sınıfta (`Notices`) durur.
 - Müşterinin kendi hesapları arasındaki aktarım bildirim üretmez. Aynı kart düğmesine iki kez basmak ikinci bir bildirim üretmez.
 - Okunan bildirimler 90 gün sonra temizlenir, okunmamışlar silinmez. Bildirimler KVKK veri indirmesine dahildir ve hesapla birlikte silinir.

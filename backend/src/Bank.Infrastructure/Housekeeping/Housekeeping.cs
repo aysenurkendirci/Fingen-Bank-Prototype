@@ -35,19 +35,29 @@ public sealed class HousekeepingOptions
     /// </summary>
     public int LedgerRetentionYears { get; init; } = 10;
 
+    /// <summary>Ids of broker messages the fraud screening handled; only needed while a copy could still be redelivered.</summary>
+    public int HandledMessageRetentionDays { get; init; } = 7;
+
+    /// <summary>Fraud alerts are kept as long as the anti money laundering law keeps transaction records (5549 sayılı Kanun, article 8).</summary>
+    public int FraudAlertRetentionYears { get; init; } = 8;
+
     /// <summary>Rows removed per statement, so one run never holds long locks on a busy table.</summary>
     public int BatchSize { get; init; } = 1_000;
 }
 
 public sealed record HousekeepingResult(
-    int RefreshTokens, int PublishedEvents, int ReadNotifications, int ErasedIdentities, int ArchivedTransfers, int ArchivedRecords)
+    int RefreshTokens, int PublishedEvents, int ReadNotifications, int ErasedIdentities, int HandledMessages, int FraudAlerts,
+    int ArchivedTransfers, int ArchivedRecords)
 {
-    public bool DidAnything => RefreshTokens + PublishedEvents + ReadNotifications + ErasedIdentities + ArchivedTransfers + ArchivedRecords > 0;
+    public bool DidAnything
+        => RefreshTokens + PublishedEvents + ReadNotifications + ErasedIdentities + HandledMessages + FraudAlerts
+           + ArchivedTransfers + ArchivedRecords > 0;
 }
 
 /// <summary>
 /// Removes rows that have done their job: refresh tokens long past expiry, events the broker already received,
-/// notifications read long ago, and the identity numbers of erased customers once their retention period is over.
+/// notifications read long ago, broker message ids the fraud screening no longer needs, old fraud alerts, and the
+/// identity numbers of erased customers once their retention period is over.
 /// None of them is history a customer relies on; left alone they only grow. Deletes run in small batches.
 /// The ledger is not deleted: past its retention period it moves to the archive.
 /// </summary>
@@ -106,10 +116,24 @@ public sealed class HousekeepingRunner
         var removedIdentities = await DeleteInBatchesAsync(
             connection, erasedIdentities, nowUtc.AddYears(-_options.ErasedIdentityRetentionYears), ct);
 
+        const string handledMessages = """
+            DELETE TOP (@Batch) FROM monitoring.HandledMessages WHERE HandledAt < @Cutoff;
+            SELECT @@ROWCOUNT;
+            """;
+        var removedMessages = await DeleteInBatchesAsync(
+            connection, handledMessages, nowUtc.AddDays(-_options.HandledMessageRetentionDays), ct);
+
+        const string alerts = """
+            DELETE TOP (@Batch) FROM monitoring.Alerts WHERE CreatedAt < @Cutoff;
+            SELECT @@ROWCOUNT;
+            """;
+        var removedAlerts = await DeleteInBatchesAsync(connection, alerts, nowUtc.AddYears(-_options.FraudAlertRetentionYears), ct);
+
         var (archivedTransfers, archivedRecords) = await ArchiveLedgerAsync(connection, nowUtc, ct);
 
         return new HousekeepingResult(
-            removedTokens, removedEvents, removedNotifications, removedIdentities, archivedTransfers, archivedRecords);
+            removedTokens, removedEvents, removedNotifications, removedIdentities, removedMessages, removedAlerts,
+            archivedTransfers, archivedRecords);
     }
 
     /// <summary>
@@ -190,9 +214,9 @@ public sealed class HousekeepingService : BackgroundService
                 var result = await _runner.RunOnceAsync(_time.GetUtcNow().UtcDateTime, stoppingToken);
                 if (result.DidAnything)
                     _logger.LogInformation(
-                        "Housekeeping removed {RefreshTokens} expired refresh tokens, {PublishedEvents} published events, {ReadNotifications} read notifications and {ErasedIdentities} erased identities past retention, and archived {ArchivedTransfers} transfers and {ArchivedRecords} other ledger records",
+                        "Housekeeping removed {RefreshTokens} expired refresh tokens, {PublishedEvents} published events, {ReadNotifications} read notifications, {ErasedIdentities} erased identities, {HandledMessages} handled message ids and {FraudAlerts} fraud alerts past retention, and archived {ArchivedTransfers} transfers and {ArchivedRecords} other ledger records",
                         result.RefreshTokens, result.PublishedEvents, result.ReadNotifications, result.ErasedIdentities,
-                        result.ArchivedTransfers, result.ArchivedRecords);
+                        result.HandledMessages, result.FraudAlerts, result.ArchivedTransfers, result.ArchivedRecords);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

@@ -8,5 +8,4 @@ Güvenlik
 - [ ] İstek sınırları için API süreçleri arasında ortak sayaç (Redis)
 
 Sonra
-- [ ] Yayınlanan olaylar için bir tüketici, örneğin dolandırıcılık izleme
 - [ ] iOS uygulaması (Swift)

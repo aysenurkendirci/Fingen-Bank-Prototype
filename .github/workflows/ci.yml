@@ -38,7 +38,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
-      # Only the publisher test needs it; without RABBITMQ_HOST that test is skipped.
+      # Only the broker tests need it (publisher and transfer monitoring); without RABBITMQ_HOST they are skipped.
       rabbitmq:
         image: rabbitmq:4-management
         ports:
