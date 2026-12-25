@@ -18,7 +18,8 @@ public sealed record CardItem(
     string Status,
     decimal Balance,
     CardSettings? Settings,
-    CardLimits? Limits
+    CardLimits? Limits,
+    long AccountId
 );
 
 public sealed record CardSettings(bool Contactless, bool OnlineUse);

@@ -73,6 +73,7 @@ public sealed class AccountRepository : IAccountRepository
     {
         // One batch under an update lock on the customer's accounts, so no transfer can land between the checks and
         // the close. An auto-save rule watching the account is dropped with it: nothing will arrive there any more.
+        // A card on it is cancelled: it could only be refused from now on.
         const string sql = """
             DECLARE @Type VARCHAR(20), @Currency CHAR(3), @Status VARCHAR(10), @Balance DECIMAL(19, 4);
 
@@ -91,6 +92,7 @@ public sealed class AccountRepository : IAccountRepository
             ELSE
             BEGIN
                 UPDATE dbo.Accounts SET Status = 'Closed' WHERE AccountId = @AccountId;
+                UPDATE dbo.Cards SET Status = 'Cancelled' WHERE AccountId = @AccountId AND Status <> 'Cancelled';
                 UPDATE savings.Goals
                 SET AutoSaveSourceAccountId = NULL, AutoSaveMode = NULL, AutoSaveValue = NULL, AutoSaveMinIncoming = NULL
                 WHERE AutoSaveSourceAccountId = @AccountId;

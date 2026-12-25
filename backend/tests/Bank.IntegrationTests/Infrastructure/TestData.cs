@@ -43,7 +43,7 @@ public static class TestData
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>Cards are issued by the bank, not through this API, so they are seeded too.</summary>
+    /// <summary>A card seeded directly, for tests about what a card does rather than how it is issued.</summary>
     public static async Task<long> AddCardAsync(long userId, long accountId, string status = "Active", string cardType = "Debit")
     {
         await using var connection = new SqlConnection(ApiFactory.ConnectionString);
@@ -61,6 +61,18 @@ public static class TestData
         command.Parameters.AddWithValue("@CardType", cardType);
 
         return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    public static async Task SetCardStatusAsync(long cardId, string status)
+    {
+        await using var connection = new SqlConnection(ApiFactory.ConnectionString);
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE dbo.Cards SET Status = @Status WHERE CardId = @CardId";
+        command.Parameters.AddWithValue("@CardId", cardId);
+        command.Parameters.AddWithValue("@Status", status);
+        await command.ExecuteNonQueryAsync();
     }
 
     public static Task<(long AccountId, string Iban)> AddTryAccountAsync(long userId, decimal balance)

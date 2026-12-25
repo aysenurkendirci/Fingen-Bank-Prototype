@@ -1,3 +1,4 @@
+using Bank.Api.Security;
 using Bank.Application.Features.Cards;
 using Bank.Application.Features.Dashboard;
 using Bank.Contracts.Cards;
@@ -5,6 +6,7 @@ using Bank.Contracts.Dashboard;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bank.Api.Controllers;
 
@@ -21,6 +23,15 @@ public sealed class CardsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CardItem>>> GetMyCards(CancellationToken ct)
         => Ok((await _sender.Send(new GetDashboardQuery(), ct)).Cards);
+
+    /// <summary>Issues a debit card on one of the customer's lira demand accounts.</summary>
+    [HttpPost]
+    [EnableRateLimiting(MoneyRateLimiting.Policy)]
+    public async Task<ActionResult<CardSettingsResponse>> IssueDebitCard([FromBody] IssueDebitCardRequest request, CancellationToken ct)
+    {
+        var card = await _sender.Send(new IssueDebitCardCommand(request.AccountId), ct);
+        return Created($"/api/cards/{card.Id}", card);
+    }
 
     [HttpPut("{id:long}/settings")]
     public async Task<ActionResult<CardSettingsResponse>> UpdateSettings(

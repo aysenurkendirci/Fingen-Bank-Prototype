@@ -19,6 +19,11 @@ public sealed record CardSettingsRequest(
     decimal MonthlyLimit
 );
 
+public sealed record IssueDebitCardRequest(
+    [Range(1, long.MaxValue, ErrorMessage = "Hesap seçin.")]
+    long AccountId
+);
+
 public sealed record CardSettingsResponse(
     long Id,
     string Status,
