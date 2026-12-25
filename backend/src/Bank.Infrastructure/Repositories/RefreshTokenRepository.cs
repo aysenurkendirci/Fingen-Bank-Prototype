@@ -14,13 +14,13 @@ public sealed class RefreshTokenRepository : IRefreshTokenRepository
 
     public RefreshTokenRepository(DbSession session) => _session = session;
 
-    public Task<long> AddAsync(long userId, byte[] tokenHash, DateTime createdAt, DateTime expiresAt, CancellationToken ct = default)
+    public Task<long> AddAsync(long userId, byte[] tokenHash, DateTime sessionStartedAt, DateTime createdAt, DateTime expiresAt, CancellationToken ct = default)
         => ScalarAsync<long>("""
-            INSERT INTO dbo.RefreshTokens (UserId, TokenHash, CreatedAt, ExpiresAt)
+            INSERT INTO dbo.RefreshTokens (UserId, TokenHash, SessionStartedAt, CreatedAt, ExpiresAt)
             OUTPUT INSERTED.TokenId
-            VALUES (@UserId, @TokenHash, @CreatedAt, @ExpiresAt)
+            VALUES (@UserId, @TokenHash, @SessionStartedAt, @CreatedAt, @ExpiresAt)
             """,
-            new { UserId = userId, TokenHash = tokenHash, CreatedAt = createdAt, ExpiresAt = expiresAt }, ct);
+            new { UserId = userId, TokenHash = tokenHash, SessionStartedAt = sessionStartedAt, CreatedAt = createdAt, ExpiresAt = expiresAt }, ct);
 
     public async Task<ConsumedToken?> TryConsumeAsync(byte[] tokenHash, DateTime now, CancellationToken ct = default)
     {
@@ -29,7 +29,7 @@ public sealed class RefreshTokenRepository : IRefreshTokenRepository
         return await connection.QuerySingleOrDefaultAsync<ConsumedToken>(new CommandDefinition("""
             UPDATE dbo.RefreshTokens
             SET RevokedAt = @Now
-            OUTPUT INSERTED.TokenId, INSERTED.UserId
+            OUTPUT INSERTED.TokenId, INSERTED.UserId, INSERTED.SessionStartedAt
             WHERE TokenHash = @TokenHash AND RevokedAt IS NULL AND ExpiresAt > @Now
             """,
             new { TokenHash = tokenHash, Now = now }, _session.Transaction, cancellationToken: ct));

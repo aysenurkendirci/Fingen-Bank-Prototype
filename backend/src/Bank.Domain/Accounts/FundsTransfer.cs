@@ -17,6 +17,12 @@ public static class FundsTransfer
 {
     public const int MaxDescriptionLength = 140;
 
+    /// <summary>
+    /// The one answer for an IBAN that belongs to nobody and for a name that is not its holder's. Two different
+    /// answers would let anyone signed in test which IBANs exist, and then guess the holder's name letter by letter.
+    /// </summary>
+    public const string RecipientMismatch = "IBAN ile alıcı adı eşleşmedi. İkisini de kontrol edip tekrar deneyin.";
+
     /// <param name="recipientName">
     /// The name the sender typed for the recipient. As in FAST and EFT, it must match the account holder, which
     /// protects against a mistyped but still valid IBAN that belongs to a stranger.
@@ -27,10 +33,12 @@ public static class FundsTransfer
             throw new DomainException("Gönderen ve alıcı hesap aynı olamaz.");
         if (amount.Round() != amount)
             throw new DomainException("Tutar en fazla iki ondalık basamak içerebilir.");
+        // The name first: nothing about the target account, not even its currency, is told to someone who does
+        // not already know whose it is.
+        if (!NamesMatch(recipientName, target.HolderName))
+            throw new DomainException(RecipientMismatch);
         if (source.Currency != target.Currency || amount.Currency != source.Currency)
             throw new DomainException("Farklı para birimindeki hesaplar arasında transfer yapılamaz.");
-        if (!NamesMatch(recipientName, target.HolderName))
-            throw new DomainException("Alıcı adı, IBAN'ın sahibiyle eşleşmiyor.");
 
         // Both sides are checked before either balance changes, so a refused transfer leaves both accounts untouched.
         source.EnsureCanSend(amount);

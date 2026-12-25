@@ -18,7 +18,7 @@ public sealed record GetTwoFactorStatusQuery : IRequest<TwoFactorStatusResponse>
 public sealed record StartTwoFactorSetupCommand : IRequest<TwoFactorSetupResponse>;
 
 /// <summary>Switches the second factor on once a code from the new key is right.</summary>
-public sealed record ConfirmTwoFactorCommand(string Code) : IRequest<TwoFactorStatusResponse>;
+public sealed record ConfirmTwoFactorCommand(string Password, string Code) : IRequest<TwoFactorStatusResponse>;
 
 /// <summary>Switches the second factor off; needs the password and a current code.</summary>
 public sealed record DisableTwoFactorCommand(string Password, string Code) : IRequest<TwoFactorStatusResponse>;
@@ -88,7 +88,17 @@ public sealed class TwoFactorHandlers :
         if (security.TotpPendingSecret is not { } pending)
             throw new BadRequestException("Önce yeni bir anahtar oluşturun.");
 
+        // Adding a factor changes how the account is entered, like removing one: the password is asked first
+        // (ASVS 3.7.1). Otherwise a stolen session could switch on its own authenticator and lock the customer out.
         await _failures.EnsureNotLockedAsync(UserId, ct);
+        var stored = await _users.GetCredentialsAsync(UserId, ct);
+        if (!_hasher.Verify(command.Password, stored.PasswordHash))
+        {
+            await _failures.RecordAsync(UserId, ct);
+            _logger.LogWarning("Second factor set-up refused for user {UserId}: wrong password", UserId);
+            throw new BadRequestException("Mevcut şifre doğrulanamadı.");
+        }
+
         if (Totp.Verify(_secrets.Unprotect(pending), command.Code, _time.GetUtcNow()) is not { } step)
         {
             // Six digits can be guessed; wrong codes while setting up count like any other.

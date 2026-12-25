@@ -37,17 +37,36 @@ public sealed class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileC
 {
     private readonly IAuthRepository _users;
     private readonly ICurrentUser _currentUser;
+    private readonly Notices _notices;
+    private readonly ILogger<UpdateProfileCommandHandler> _logger;
 
-    public UpdateProfileCommandHandler(IAuthRepository users, ICurrentUser currentUser)
+    public UpdateProfileCommandHandler(IAuthRepository users, ICurrentUser currentUser, Notices notices, ILogger<UpdateProfileCommandHandler> logger)
     {
         _users = users;
         _currentUser = currentUser;
+        _notices = notices;
+        _logger = logger;
     }
 
     public async Task<ProfileResponse> Handle(UpdateProfileCommand command, CancellationToken ct)
     {
-        await _users.UpdateContactAsync(_currentUser.UserId, command.Profile.Email.Trim(), command.Profile.Phone.Trim(), ct);
-        return ProfileMapping.ToResponse(await _users.GetProfileAsync(_currentUser.UserId, ct));
+        var userId = _currentUser.UserId;
+        var email = command.Profile.Email.Trim();
+        var phone = command.Profile.Phone.Trim();
+
+        var before = await _users.GetProfileAsync(userId, ct);
+        var emailChanged = !string.Equals(before.Email, email, StringComparison.OrdinalIgnoreCase);
+        var phoneChanged = before.Phone != phone;
+        if (!emailChanged && !phoneChanged)
+            return ProfileMapping.ToResponse(before);
+
+        await _users.UpdateContactAsync(userId, email, phone, ct);
+
+        // Changed contact details are how an account is quietly taken over; the customer hears of it (ASVS 2.2.3).
+        _logger.LogInformation("User {UserId} changed their contact details (email: {Email}, phone: {Phone})", userId, emailChanged, phoneChanged);
+        await _notices.ContactChangedAsync(userId, emailChanged, phoneChanged, ct);
+
+        return ProfileMapping.ToResponse(await _users.GetProfileAsync(userId, ct));
     }
 }
 

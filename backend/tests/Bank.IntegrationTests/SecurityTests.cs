@@ -51,6 +51,41 @@ public sealed class SecurityTests
     }
 
     [Fact]
+    public async Task HeavyRequests_AreLimitedPerCustomer_AndSayWhenToTryAgain()
+    {
+        using var throttled = _factory.WithWebHostBuilder(b => b
+            .UseSetting("RateLimiting:Bulk:PermitLimit", "2")
+            .UseSetting("RateLimiting:Bulk:WindowSeconds", "300"));
+        var (client, _) = await throttled.CreateUserAsync();
+        var (other, _) = await throttled.CreateUserAsync();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+            statuses.Add((await client.PostAsync("/api/finance/transactions/demo?months=1", null)).StatusCode);
+        var blocked = await client.GetAsync("/api/me/data-export");
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+        Assert.InRange(int.Parse(blocked.Headers.GetValues("Retry-After").Single()), 1, 300);
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync("/api/me/data-export")).StatusCode);
+    }
+
+    [Fact]
+    public async Task EveryEndpoint_HasACeiling_ButHealthChecksDoNot()
+    {
+        using var throttled = _factory.WithWebHostBuilder(b => b.UseSetting("RateLimiting:Global:PermitLimit", "3"));
+        var (client, _) = await throttled.CreateUserAsync();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 4; i++)
+            statuses.Add((await client.GetAsync("/api/accounts")).StatusCode);
+        var health = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => client.GetAsync("/health/live")));
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+        Assert.All(health, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+    }
+
+    [Fact]
     public async Task APasswordKnownFromABreach_IsRefused_AtSignUpAndOnChange()
     {
         var signUp = await _factory.CreateClient().PostAsJsonAsync(

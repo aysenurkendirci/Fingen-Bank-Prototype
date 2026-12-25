@@ -1,8 +1,10 @@
 using Bank.Application.Features.TransactionHistory;
 using Bank.Contracts.Finance;
+using Bank.Api.Security;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bank.Api.Controllers.Finance;
 
@@ -29,6 +31,7 @@ public sealed class TransactionHistoryController : ControllerBase
 
     /// <summary>Generates a reproducible demo history for the last <paramref name="months"/> months.</summary>
     [HttpPost("demo")]
+    [EnableRateLimiting(BulkRateLimiting.Policy)]
     public async Task<ActionResult<ImportResultResponse>> GenerateDemo(
         [FromQuery] int months = 12,
         [FromQuery] int seed = 42,
@@ -37,6 +40,7 @@ public sealed class TransactionHistoryController : ControllerBase
 
     /// <summary>Imports a bank statement CSV; lines imported before are skipped and counted as duplicates.</summary>
     [HttpPost("import")]
+    [EnableRateLimiting(BulkRateLimiting.Policy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxFileBytes + 64 * 1024)]
     public async Task<ActionResult<ImportResultResponse>> Import(IFormFile file, CancellationToken ct)

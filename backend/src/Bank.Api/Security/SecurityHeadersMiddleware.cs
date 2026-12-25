@@ -5,12 +5,12 @@ namespace Bank.Api.Security;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-///   <item><c>Cache-Control: no-store</c> — balances and transactions must not linger in browser or proxy caches,
+///   <item><c>Cache-Control: no-store</c>: balances and transactions must not linger in browser or proxy caches,
 ///   for example on a shared computer after the user logs out.</item>
-///   <item><c>X-Content-Type-Options: nosniff</c> — browsers must not guess a different type for a JSON response.</item>
-///   <item><c>X-Frame-Options: DENY</c> and a strict CSP — nothing the API returns is meant to be framed or to run
+///   <item><c>X-Content-Type-Options: nosniff</c>: browsers must not guess a different type for a JSON response.</item>
+///   <item><c>X-Frame-Options: DENY</c> and a strict CSP: nothing the API returns is meant to be framed or to run
 ///   scripts. Swagger UI, available in development only, needs scripts and is left out of the CSP.</item>
-///   <item><c>Referrer-Policy: no-referrer</c> — URLs can carry ids and should not leak to other sites.</item>
+///   <item><c>Referrer-Policy: no-referrer</c>: URLs can carry ids and should not leak to other sites.</item>
 /// </list>
 /// </remarks>
 public sealed class SecurityHeadersMiddleware

@@ -11,8 +11,12 @@ public sealed record TwoFactorStatusResponse(bool Enabled, DateTime? EnabledAt);
 /// </summary>
 public sealed record TwoFactorSetupResponse(string Secret, string SetupUri);
 
-/// <summary>A code from the authenticator app, proving the new key works before it is switched on.</summary>
+/// <summary>
+/// The password, so a stolen session cannot put its own authenticator on the account and lock the customer out, and
+/// a code from the app, proving the new key works before it is switched on.
+/// </summary>
 public sealed record ConfirmTwoFactorRequest(
+    [Required(ErrorMessage = "Şifre zorunludur.")] string Password,
     [Required(ErrorMessage = "Doğrulama kodu zorunludur.")]
     [RegularExpression(@"^\s*\d{3}\s?\d{3}\s*$", ErrorMessage = "Doğrulama kodu 6 haneli olmalıdır.")]
     string Code

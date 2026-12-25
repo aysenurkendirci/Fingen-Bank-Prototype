@@ -2,7 +2,7 @@ namespace Bank.Application.Abstractions.Repositories;
 
 public interface IRefreshTokenRepository
 {
-    Task<long> AddAsync(long userId, byte[] tokenHash, DateTime createdAt, DateTime expiresAt, CancellationToken ct = default);
+    Task<long> AddAsync(long userId, byte[] tokenHash, DateTime sessionStartedAt, DateTime createdAt, DateTime expiresAt, CancellationToken ct = default);
 
     /// <summary>
     /// Revokes the token if it is still valid, in a single statement so two requests presenting the same token
@@ -24,4 +24,4 @@ public interface IRefreshTokenRepository
     Task RevokeAsync(byte[] tokenHash, DateTime now, CancellationToken ct = default);
 }
 
-public sealed record ConsumedToken(long TokenId, long UserId);
+public sealed record ConsumedToken(long TokenId, long UserId, DateTime SessionStartedAt);

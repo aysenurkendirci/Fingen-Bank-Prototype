@@ -57,7 +57,7 @@ public sealed class RefreshSessionCommandHandler : IRequestHandler<RefreshSessio
         }
 
         var profile = await _users.GetProfileAsync(consumed.UserId, ct);
-        var next = await _refreshTokens.IssueAsync(consumed.UserId, ct);
+        var next = await _refreshTokens.IssueAsync(consumed.UserId, consumed.SessionStartedAt, ct);
         await _tokens.SetReplacementAsync(consumed.TokenId, next.TokenId, ct);
 
         return new AuthResult(

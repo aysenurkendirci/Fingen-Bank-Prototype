@@ -27,4 +27,21 @@ if (!result.Successful)
 }
 
 Console.WriteLine("Database is up to date.");
+
+// The login the API connects with, limited to the fingen_app role. Left out, the API needs a connection of its
+// own that someone set up by hand.
+var loginName = configuration["Database:ApplicationLogin:Name"];
+var loginPassword = configuration["Database:ApplicationLogin:Password"];
+if (!string.IsNullOrEmpty(loginName))
+{
+    if (string.IsNullOrEmpty(loginPassword))
+    {
+        Console.Error.WriteLine("Database:ApplicationLogin:Password is missing.");
+        return 1;
+    }
+
+    ApplicationLogin.Ensure(connectionString, loginName, loginPassword);
+    Console.WriteLine($"Login {loginName} is in the {ApplicationLogin.Role} role.");
+}
+
 return 0;

@@ -53,7 +53,7 @@ public sealed class MeController : ControllerBase
     [HttpPost("two-factor/confirm")]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     public async Task<ActionResult<TwoFactorStatusResponse>> ConfirmTwoFactor([FromBody] ConfirmTwoFactorRequest request, CancellationToken ct)
-        => Ok(await _sender.Send(new ConfirmTwoFactorCommand(request.Code), ct));
+        => Ok(await _sender.Send(new ConfirmTwoFactorCommand(request.Password, request.Code), ct));
 
     [HttpDelete("two-factor")]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
@@ -71,6 +71,7 @@ public sealed class MeController : ControllerBase
 
     /// <summary>Downloads everything stored about the signed-in user as a JSON file (KVKK right of access).</summary>
     [HttpGet("data-export")]
+    [EnableRateLimiting(BulkRateLimiting.Policy)]
     public async Task<ActionResult<PersonalDataExport>> ExportPersonalData(CancellationToken ct)
     {
         Response.Headers.ContentDisposition = "attachment; filename=\"kisisel-verilerim.json\"";

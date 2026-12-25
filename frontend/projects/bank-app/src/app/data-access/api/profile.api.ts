@@ -46,8 +46,8 @@ export class ProfileApi extends BaseApi {
     return this.http.post<TwoFactorSetup>(this.url('/two-factor/setup'), null);
   }
 
-  confirmTwoFactor(code: string): Observable<TwoFactorStatus> {
-    return this.http.post<TwoFactorStatus>(this.url('/two-factor/confirm'), { code });
+  confirmTwoFactor(password: string, code: string): Observable<TwoFactorStatus> {
+    return this.http.post<TwoFactorStatus>(this.url('/two-factor/confirm'), { password, code });
   }
 
   disableTwoFactor(password: string, code: string): Observable<TwoFactorStatus> {

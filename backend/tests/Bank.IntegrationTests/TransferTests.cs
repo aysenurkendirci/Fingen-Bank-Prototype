@@ -130,6 +130,24 @@ public sealed class TransferTests
         Assert.Empty((await StatementAsync(sender, source)).Items);
     }
 
+    // Different answers would let anyone signed in probe which IBANs exist and then guess their holders' names.
+    [Fact]
+    public async Task AnUnknownIban_AndAWrongName_GetTheSameAnswer()
+    {
+        var (sender, source, _) = await UserWithAccountAsync(100m);
+        var (_, _, targetIban) = await UserWithAccountAsync(0m);
+        var unknownIban = Iban.For("00099", 987_654_321).Value;
+
+        var unknown = await SendAsync(sender, Transfer(source, unknownIban, 10m), "unknown-iban");
+        var wrongName = await SendAsync(sender, Transfer(source, targetIban, 10m) with { RecipientName = "Başka Biri" }, "wrong-name");
+
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, wrongName.StatusCode);
+        Assert.Equal(
+            (await unknown.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail,
+            (await wrongName.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+    }
+
     [Fact]
     public async Task SomeoneElsesAccount_CannotBeTheSource()
     {

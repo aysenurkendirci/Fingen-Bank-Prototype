@@ -163,12 +163,12 @@ public sealed class SplitCommandHandlers :
         if (string.IsNullOrWhiteSpace(share.Iban))
             return null;
 
-        var holder = await _splits.FindHolderAsync(Iban.Parse(share.Iban).Value, ct)
-                     ?? throw new DomainException($"{share.Name.Trim()} için girilen IBAN'a ait bir hesap bulunamadı.");
+        // An unknown IBAN and a wrong name get the same answer, as in a transfer (FundsTransfer.RecipientMismatch).
+        var holder = await _splits.FindHolderAsync(Iban.Parse(share.Iban).Value, ct);
+        if (holder is null || !FundsTransfer.NamesMatch(share.Name, holder.HolderName))
+            throw new DomainException($"{share.Name.Trim()} için girilen IBAN ile ad eşleşmedi.");
         if (holder.Status != "Active")
             throw new DomainException($"{share.Name.Trim()} için girilen hesap işleme kapalı.");
-        if (!FundsTransfer.NamesMatch(share.Name, holder.HolderName))
-            throw new DomainException($"\"{share.Name.Trim()}\" adı, girilen IBAN'ın sahibiyle eşleşmiyor.");
         if (holder.UserId == UserId)
             throw new DomainException("Kendinizi ekleyemezsiniz; sizin payınız toplamdan geriye kalan tutardır.");
 

@@ -43,6 +43,12 @@ public sealed class Notices
         => AddAsync(userId, "security", "Şifreniz değiştirildi",
             "Diğer cihazlardaki oturumlarınız kapatıldı. Bu değişikliği siz yapmadıysanız bankamızla iletişime geçin.", ct);
 
+    // The old address is where a hijacked account would be noticed, so the notice says what changed, not to what.
+    public Task ContactChangedAsync(long userId, bool email, bool phone, CancellationToken ct)
+        => AddAsync(userId, "security", "İletişim bilgileriniz değişti",
+            $"{(email && phone ? "E-posta adresiniz ve telefon numaranız" : email ? "E-posta adresiniz" : "Telefon numaranız")} " +
+            "güncellendi. Bu değişikliği siz yapmadıysanız şifrenizi değiştirip bankamızla iletişime geçin.", ct);
+
     public Task CardBlockedAsync(long userId, bool blocked, CancellationToken ct)
         => AddAsync(userId, "security",
             blocked ? "Kartınız geçici olarak kapatıldı" : "Kartınız yeniden kullanıma açıldı",

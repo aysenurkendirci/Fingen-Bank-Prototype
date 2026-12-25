@@ -13,7 +13,7 @@ Giriş yalnızca şifreye dayanıyordu ve tahmin yalnızca istemci adresi başı
 - Her başarılı giriş müşteriye bildirilir.
 - İkinci doğrulama doğrulayıcı uygulama kodudur (RFC 6238, 30 saniye, 6 hane). Bir adım öncesi ve sonrası kabul edilir. Kullanılan son adım saklanır, bir kod iki kez giriş yaptıramaz.
 - Anahtar müşteriye bir kez gösterilir ve veritabanında AES-256-GCM ile şifreli durur. Şifreleme anahtarı yapılandırmadan gelir (`Security:EncryptionKey`), veriyle aynı yerde durmaz.
-- Anahtar, müşteri uygulamadan bir kodla doğrulamadan devreye girmez. Kapatmak için şifre ve geçerli bir kod gerekir.
+- Anahtar, müşteri şifresini ve uygulamadan bir kodu girmeden devreye girmez. Şifre sonradan eklendi: yalnızca kod yetiyordu, oturumu çalan biri kendi doğrulayıcısını bağlayıp müşteriyi hesabından kilitleyebilirdi. Kapatmak için de şifre ve geçerli bir kod gerekir.
 - Giriş iki adımlıdır: şifre doğruysa ve ikinci doğrulama açıksa API kodu ister. Şifre yanlışken ikinci doğrulamanın açık olup olmadığı söylenmez.
 - Kayıtlı olmayan bir T.C. numarası da bir şifre özeti kadar zaman alır, yanıt süresi kimin müşteri olduğunu ele vermez.
 - JWT anahtarı `Jwt:PreviousKeys` ile değiştirilebilir: eski anahtarla imzalı token'lar süreleri dolana kadar geçerli kalır.
