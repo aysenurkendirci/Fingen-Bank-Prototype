@@ -51,6 +51,18 @@ public sealed class TransferRepository : ITransferRepository
             cancellationToken: ct));
     }
 
+    public async Task<(long AccountId, long UserId)> ClearingAccountAsync(Iban iban, CancellationToken ct = default)
+    {
+        var connection = await _session.GetConnectionAsync(ct);
+        var found = await connection.QuerySingleOrDefaultAsync<(long, long)?>(new CommandDefinition(
+            "SELECT AccountId, UserId FROM dbo.Accounts WHERE Iban = @Iban AND AccountType = 'Settlement'",
+            new { Iban = iban.Value },
+            _session.Transaction,
+            cancellationToken: ct));
+
+        return found ?? throw new InvalidOperationException($"There is no clearing account {iban.Value}; V019 and V023 create them.");
+    }
+
     public async Task<IReadOnlyList<Account>> LockAccountsAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct = default)
     {
         const string sql = """
@@ -129,7 +141,12 @@ public sealed class TransferRepository : ITransferRepository
             SourceBalanceAfter = transfer.Postings.Debit.BalanceAfter.Amount,
             TargetBalanceAfter = transfer.Postings.Credit.BalanceAfter.Amount,
             Kind = transfer.Kind.ToString(),
-            Category = transfer.Kind == TransferKind.Card ? "Kart" : "Transfer"
+            Category = transfer.Kind switch
+            {
+                TransferKind.Card => "Kart",
+                TransferKind.Incoming => "Gelen FAST",
+                _ => "Transfer",
+            }
         };
 
         long transferId;

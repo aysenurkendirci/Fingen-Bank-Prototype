@@ -18,6 +18,9 @@ public interface ITransferRepository
     /// <summary>A customer's account by IBAN; the bank's own accounts are not something to send money to.</summary>
     Task<long?> FindAccountIdAsync(Iban iban, CancellationToken ct = default);
 
+    /// <summary>One of the bank's clearing accounts (<see cref="ClearingAccounts"/>), with the bank user it belongs to.</summary>
+    Task<(long AccountId, long UserId)> ClearingAccountAsync(Iban iban, CancellationToken ct = default);
+
     /// <summary>Loads and locks the accounts, always in ascending id order so two opposite transfers cannot deadlock.</summary>
     Task<IReadOnlyList<Account>> LockAccountsAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct = default);
 
@@ -39,7 +42,10 @@ public enum TransferKind
     Transfer,
 
     /// <summary>A card payment, collected on the bank's card settlement account.</summary>
-    Card
+    Card,
+
+    /// <summary>Money from another bank, paid out of the bank's FAST clearing account.</summary>
+    Incoming
 }
 
 public sealed record NewTransfer(

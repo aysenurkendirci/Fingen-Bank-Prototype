@@ -64,6 +64,8 @@ services:
       Security__EncryptionKey: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       # Optional: without it the card processor endpoint does not exist.
       CardNetwork__ApiKey: ${CARD_NETWORK_KEY:-}
+      # Optional: without it the endpoint the clearing system delivers money from other banks to does not exist.
+      PaymentNetwork__ApiKey: ${PAYMENT_NETWORK_KEY:-}
       # The API has no published port: only nginx can reach it, so forwarded headers can be trusted.
       ReverseProxy__Enabled: "true"
       Messaging__Enabled: "true"
